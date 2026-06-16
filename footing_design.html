@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Isolated Square Footing Design — ACI 318-19 / NYC BC</title>
+<style>
+  :root{
+    --bg:#1C2333; --panel:#242D42; --card:#2A3450;
+    --accent:#3B82F6; --accent2:#10B981; --danger:#EF4444;
+    --warn:#F59E0B; --text:#E2E8F0; --muted:#94A3B8;
+    --entry:#1E293B; --white:#FFFFFF; --border:#374151;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Consolas','Courier New',monospace;min-height:100vh;}
+
+  /* BANNER */
+  #banner{background:var(--accent);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;}
+  #banner h1{font-size:13px;font-weight:700;color:#fff;letter-spacing:.5px;}
+  #banner span{font-size:10px;color:#BFDBFE;}
+
+  /* LAYOUT */
+  #main{display:grid;grid-template-columns:310px 1fr;gap:8px;padding:8px;height:calc(100vh - 48px);}
+
+  /* LEFT PANEL */
+  #left{background:var(--panel);border-radius:6px;overflow-y:auto;padding:10px 10px 14px;}
+  #left h2{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;text-align:center;padding:8px 0 6px;}
+
+  .section-label{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 4px;}
+  .input-row{background:var(--card);border-radius:4px;display:flex;align-items:center;padding:4px 8px;margin-bottom:2px;gap:6px;}
+  .input-row label{font-size:9px;color:var(--muted);flex:1;min-width:120px;}
+  .input-row input{background:var(--entry);color:#F1F5F9;border:1px solid var(--border);border-radius:3px;
+    font-family:inherit;font-size:11px;width:80px;padding:3px 6px;outline:none;text-align:right;}
+  .input-row input:focus{border-color:var(--accent);}
+  .input-row .unit{font-size:9px;color:var(--muted);width:36px;}
+
+  #btn-calc{background:var(--accent);color:#fff;border:none;border-radius:4px;
+    font-family:inherit;font-size:12px;font-weight:700;width:100%;padding:9px;cursor:pointer;margin-top:8px;letter-spacing:.5px;}
+  #btn-calc:hover{background:#2563EB;}
+  #btn-save{background:var(--card);color:var(--muted);border:none;border-radius:4px;
+    font-family:inherit;font-size:11px;width:100%;padding:7px;cursor:pointer;margin-top:4px;}
+  #btn-save:hover{color:var(--text);}
+
+  /* RIGHT PANEL */
+  #right{display:flex;flex-direction:column;gap:6px;}
+
+  /* CARDS */
+  #cards{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}
+  .card{background:var(--card);border-radius:5px;padding:8px 6px;text-align:center;}
+  .card .card-title{font-size:8px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+  .card .card-val{font-size:12px;font-weight:700;color:var(--accent);}
+
+  /* RESULTS */
+  #results{background:var(--entry);border-radius:5px;flex:1;overflow:auto;padding:10px 14px;
+    font-size:10px;line-height:1.6;white-space:pre;color:var(--text);}
+  .r-head{color:var(--accent);font-weight:700;}
+  .r-pass{color:var(--accent2);}
+  .r-fail{color:var(--danger);}
+  .r-warn{color:var(--warn);}
+  .r-dim{color:var(--muted);}
+  .r-title{color:#fff;font-weight:700;}
+
+  @media(max-width:900px){
+    #main{grid-template-columns:1fr;height:auto;}
+    #cards{grid-template-columns:repeat(3,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<div id="banner">
+  <h1>⬛ ISOLATED SQUARE FOOTING DESIGN &nbsp;|&nbsp; ACI 318-19 &nbsp;|&nbsp; Bowles &nbsp;|&nbsp; NYC BC 2022</h1>
+  <span id="adn-date">ADN: USUS0340 &nbsp;|&nbsp; Queensborough Community College</span>
+</div>
+
+<div id="main">
+  <!-- ── LEFT: INPUTS ── -->
+  <div id="left">
+    <h2>INPUT PARAMETERS</h2>
+
+    <div class="section-label">Project</div>
+    <div class="input-row"><label>Project name</label><input id="proj" type="text" value="Project" style="width:130px;text-align:left;"/></div>
+
+    <div class="section-label">Loads</div>
+    <div class="input-row"><label>P — service (ASD)</label><input id="P" type="number" value="80"/><span class="unit">kips</span></div>
+    <div class="input-row"><label>Pu — factored</label><input id="Pu" type="number" value="110"/><span class="unit">kips</span></div>
+
+    <div class="section-label">Column (HSS Round)</div>
+    <div class="input-row"><label>Column OD</label><input id="col_dia" type="number" value="8"/><span class="unit">in.</span></div>
+    <div class="input-row"><label>Base plate N</label><input id="bp_N" type="number" value="14"/><span class="unit">in.</span></div>
+    <div class="input-row"><label>Base plate B</label><input id="bp_B" type="number" value="14"/><span class="unit">in.</span></div>
+
+    <div class="section-label">Pedestal (Square)</div>
+    <div class="input-row"><label>Pedestal size</label><input id="ped_size" type="number" value="24"/><span class="unit">in.</span></div>
+    <div class="input-row"><label>Anchor bolt circle</label><input id="anc_bc" type="number" value="10"/><span class="unit">in. dia</span></div>
+    <div class="input-row"><label>No. of anchors</label><input id="n_anc" type="number" value="4"/><span class="unit"></span></div>
+
+    <div class="section-label">Soil &amp; Footing</div>
+    <div class="input-row"><label>qa — allowable</label><input id="qa" type="number" value="3.0" step="0.5"/><span class="unit">ksf</span></div>
+    <div class="input-row"><label>γ soil</label><input id="gamma" type="number" value="110"/><span class="unit">pcf</span></div>
+    <div class="input-row"><label>Df — depth</label><input id="Df" type="number" value="4.0" step="0.5"/><span class="unit">ft</span></div>
+    <div class="input-row"><label>Cover (soil)</label><input id="cover" type="number" value="3"/><span class="unit">in.</span></div>
+
+    <div class="section-label">Materials</div>
+    <div class="input-row"><label>f'c concrete</label><input id="fc" type="number" value="4000"/><span class="unit">psi</span></div>
+    <div class="input-row"><label>fy rebar</label><input id="fy" type="number" value="60000"/><span class="unit">psi</span></div>
+
+    <div class="section-label">Override (0 = auto)</div>
+    <div class="input-row"><label>L — footing size</label><input id="L_ov" type="number" value="0"/><span class="unit">ft</span></div>
+    <div class="input-row"><label>t — thickness</label><input id="t_ov" type="number" value="0"/><span class="unit">in.</span></div>
+
+    <button id="btn-calc" onclick="runCalc()">▶  CALCULATE</button>
+    <button id="btn-save" onclick="saveReport()">⬇  SAVE REPORT (.txt)</button>
+  </div>
+
+  <!-- ── RIGHT: OUTPUTS ── -->
+  <div id="right">
+    <div id="cards">
+      <div class="card"><div class="card-title">FOOTING SIZE</div><div class="card-val" id="c-footing">—</div></div>
+      <div class="card"><div class="card-title">THICKNESS</div><div class="card-val" id="c-thick">—</div></div>
+      <div class="card"><div class="card-title">SOIL BEARING</div><div class="card-val" id="c-bearing">—</div></div>
+      <div class="card"><div class="card-title">PUNCHING SHEAR</div><div class="card-val" id="c-punch">—</div></div>
+      <div class="card"><div class="card-title">BEAM SHEAR</div><div class="card-val" id="c-beam">—</div></div>
+      <div class="card"><div class="card-title">OVERALL</div><div class="card-val" id="c-status">—</div></div>
+    </div>
+    <div id="results">Run calculation to see results...</div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────────────────────────
+//  CALCULATION ENGINE  (mirrors foundation_design.py logic)
+// ──────────────────────────────────────────────────────────
+let lastReport = "";
+
+function designFooting(P, Pu, col_dia, bp_N, bp_B, ped_size,
+    qa, gamma_soil, Df, fc, fy, cover, bar_size,
+    anchor_dia, n_anchors, anchor_bc, L_ov, t_ov) {
+
+  const fc_ksi = fc / 1000;
+  const fy_ksi = fy / 1000;
+  const lines = [];
+  const warns = [];
+
+  const sep = (c="═", w=68) => c.repeat(w);
+  const hdr = (t, w=68) => {
+    const p = Math.floor((w - t.length - 2) / 2);
+    return "═".repeat(p) + " " + t + " " + "═".repeat(w - p - t.length - 2);
+  };
+
+  // ── STEP 1: FOOTING SIZE (ASD) ────────────────────────
+  lines.push(sep(), hdr("STEP 1 — FOOTING SIZE (ASD)"), sep());
+
+  const t_est = 24;
+  const wt_footing = (150 * t_est / 12) / 1000;
+  const wt_soil    = (gamma_soil / 1000) * (Df - t_est / 12);
+  let q_net = qa - wt_footing - wt_soil;
+  if (q_net <= 0) { warns.push("Net bearing capacity ≤ 0. Increase Df or qa."); q_net = qa * 0.5; }
+
+  const A_req  = P / q_net;
+  const L_calc = Math.sqrt(A_req);
+  let L = Math.ceil(L_calc * 4) / 4;
+  L = Math.max(L, (ped_size + 12) / 12);
+  if (L_ov > 0) L = L_ov;
+
+  const A_prov   = L * L;
+  const q_actual = P / A_prov;
+  const q_ult    = Pu / A_prov;
+
+  lines.push(
+    `  Service load P          = ${P.toFixed(2)} kips`,
+    `  Factored load Pu        = ${Pu.toFixed(2)} kips`,
+    `  Allowable bearing qa    = ${qa.toFixed(2)} ksf`,
+    `  Soil unit weight γ      = ${gamma_soil.toFixed(0)} pcf`,
+    `  Depth of footing Df     = ${Df.toFixed(2)} ft`,
+    `  Est. footing wt         = ${wt_footing.toFixed(3)} ksf`,
+    `  Est. soil overburden    = ${wt_soil.toFixed(3)} ksf`,
+    `  Net allowable q_net     = ${q_net.toFixed(3)} ksf`,
+    `  Required area A_req     = ${A_req.toFixed(2)} sf`,
+    `  L_calc = sqrt(A_req)    = ${L_calc.toFixed(3)} ft`,
+    `  L provided              = ${L.toFixed(2)} ft  (${(L*12).toFixed(1)}")`,
+    `  A provided              = ${A_prov.toFixed(2)} sf`,
+    `  q_actual (service)      = ${q_actual.toFixed(3)} ksf  ${q_actual<=qa?"OK":"FAIL"}`,
+    `  q_ult (factored)        = ${q_ult.toFixed(3)} ksf`,
+  );
+  if (q_actual > qa) warns.push(`q_actual=${q_actual.toFixed(3)} ksf > qa=${qa.toFixed(2)} ksf`);
+
+  // ── STEP 2: PUNCHING SHEAR ───────────────────────────
+  lines.push("", sep(), hdr("STEP 2 — FOOTING THICKNESS (PUNCHING SHEAR)"), sep());
+
+  const c1 = ped_size;
+  const bar_db = bar_size * 0.125;
+  const d_min  = cover + bar_db + bar_db / 2;
+
+  function punchCheck(d) {
+    const bo = 4 * (c1 + d);
+    const A_punch = Math.pow((c1 + d) / 12, 2);
+    const Vu_punch = Pu - q_ult * A_punch;
+    const phi = 0.75, beta_c = 1.0, alpha_s = 40;
+    const vc1 = 4 * Math.sqrt(fc);
+    const vc2 = (2 + 4 / beta_c) * Math.sqrt(fc);
+    const vc3 = (alpha_s * d / bo + 2) * Math.sqrt(fc);
+    const vc = Math.min(vc1, vc2, vc3);
+    const phi_Vc = phi * vc * bo * d / 1000;
+    return { Vu_punch, phi_Vc, bo, vc };
+  }
+
+  let d_req = d_min;
+  for (let i = 0; i < 50; i++) {
+    const r = punchCheck(d_req);
+    if (r.phi_Vc >= r.Vu_punch) break;
+    d_req += 0.5;
+  }
+
+  let t_req = d_req + cover + bar_db;
+  let t_use = Math.ceil(t_req / 3) * 3;
+  t_use = Math.max(t_use, 12);
+  if (t_ov > 0) t_use = t_ov;
+
+  const d_use = t_use - cover - bar_db;
+  const pr = punchCheck(d_use);
+  const punch_ok = pr.phi_Vc >= pr.Vu_punch;
+
+  lines.push(
+    `  Pedestal size (punching) = ${ped_size.toFixed(1)}" sq.`,
+    `  Effective depth d        = ${d_use.toFixed(2)} in.`,
+    `  Critical perimeter bo    = ${pr.bo.toFixed(2)} in.`,
+    `  vc (ACI 22.6.5.2)        = ${pr.vc.toFixed(1)} psi`,
+    `  Vu (punching)            = ${pr.Vu_punch.toFixed(2)} kips`,
+    `  φVc (punching)           = ${pr.phi_Vc.toFixed(2)} kips`,
+    `  Punching shear           ${punch_ok?"OK ✓":"FAIL ✗"}`,
+    `  t required               = ${t_req.toFixed(2)} in.`,
+    `  t used                   = ${t_use.toFixed(1)} in.`,
+  );
+  if (!punch_ok) warns.push(`Punching shear FAIL: Vu=${pr.Vu_punch.toFixed(1)}k > φVc=${pr.phi_Vc.toFixed(1)}k`);
+
+  // ── STEP 3: BEAM SHEAR (ONE-WAY) ─────────────────────
+  lines.push("", sep(), hdr("STEP 3 — BEAM SHEAR (ONE-WAY)"), sep());
+
+  const L_in   = L * 12;
+  const ped_half = ped_size / 2;
+  const x_beam = (L_in / 2 - ped_half - d_use) / 12;
+  const Vu_beam = q_ult * L * x_beam;
+  const phi_Vc_beam = 0.75 * 2 * Math.sqrt(fc) * 12 * d_use / 1000;
+  const beam_ok = phi_Vc_beam >= Vu_beam;
+
+  lines.push(
+    `  Critical section x       = ${x_beam.toFixed(3)} ft from face`,
+    `  Vu (beam shear/ft)       = ${Vu_beam.toFixed(3)} kips/ft`,
+    `  φVc (one-way/ft)         = ${phi_Vc_beam.toFixed(3)} kips/ft`,
+    `  Beam shear               ${beam_ok?"OK ✓":"FAIL ✗"}`,
+  );
+  if (!beam_ok) warns.push(`Beam shear FAIL: Vu=${Vu_beam.toFixed(2)} > φVc=${phi_Vc_beam.toFixed(2)} k/ft`);
+
+  // ── STEP 4: FLEXURE ──────────────────────────────────
+  lines.push("", sep(), hdr("STEP 4 — FLEXURAL REINFORCEMENT (BOTTOM BARS)"), sep());
+
+  const x_flex = (L_in / 2 - ped_half) / 12;
+  const Mu = q_ult * L * x_flex * x_flex / 2;
+  const Mu_in = Mu * 12;
+  const phi_flex = 0.90, b = 12;
+  const Rn = Mu_in / (phi_flex * b * d_use * d_use);
+  let rho = (0.85 * fc_ksi / fy_ksi) * (1 - Math.sqrt(Math.max(0, 1 - 2*Rn/(0.85*fc_ksi))));
+  const rho_min = Math.max(3*Math.sqrt(fc)/fy, 200/fy);
+  const rho_use = Math.max(rho, rho_min);
+  const As_req  = rho_use * b * d_use;
+
+  const bar_areas = {3:0.11,4:0.20,5:0.31,6:0.44,7:0.60,8:0.79,9:1.00};
+  let As_prov=0, n_bars=0, bar_sel=5;
+  for (const bs of [5,6,7,8]) {
+    const ab = bar_areas[bs];
+    const n  = Math.max(Math.ceil(As_req/ab), 3);
+    As_prov = n * ab;
+    if (As_prov >= As_req) { bar_sel = bs; n_bars = n; break; }
+  }
+  const n_total  = Math.max(Math.ceil((L*12-6)/((L*12)/n_bars)), n_bars);
+  const As_total = n_total * bar_areas[bar_sel];
+  const spacing  = n_total > 1 ? (L*12-6)/(n_total-1) : L*12-6;
+
+  lines.push(
+    `  Critical section         = ${x_flex.toFixed(3)} ft from CL`,
+    `  Mu (per ft width)        = ${Mu.toFixed(3)} ft-kips`,
+    `  Rn                       = ${Rn.toFixed(4)} ksi`,
+    `  ρ required               = ${rho.toFixed(6)}`,
+    `  ρ minimum (ACI)          = ${rho_min.toFixed(6)}`,
+    `  ρ used                   = ${rho_use.toFixed(6)}`,
+    `  As required (per ft)     = ${As_req.toFixed(3)} in²/ft`,
+    `  USE: #${bar_sel} @ ${spacing.toFixed(1)}" o.c. (${n_total} bars each way)`,
+    `  As provided              = ${As_total.toFixed(3)} in²  ${As_total >= As_req*L?"OK ✓":""}`,
+  );
+
+  // ── STEP 5: PEDESTAL ─────────────────────────────────
+  lines.push("", sep(), hdr("STEP 5 — PEDESTAL SIZE & REINFORCEMENT"), sep());
+
+  const ped_cover = 2.0;
+  const bar_db_v  = bar_size * 0.125;
+  const tie_db    = 0.375;
+  const min_clear_anc = 1.5;
+  const anc_radius   = anchor_bc / 2;
+  const rebar_radius = ped_size/2 - ped_cover - tie_db - bar_db_v/2;
+  const anc_to_rebar = rebar_radius - anc_radius;
+  const anc_ok       = anc_to_rebar >= min_clear_anc;
+
+  const ped_min_bp   = Math.max(bp_N, bp_B) + 2*ped_cover;
+  const ped_size_use = Math.max(ped_size, ped_min_bp);
+  const Ag_ped       = ped_size_use * ped_size_use;
+  const As_ped_min   = 0.005 * Ag_ped;
+  const n_vert       = Math.max(4, Math.ceil(As_ped_min / bar_areas[bar_size]));
+  const As_vert      = n_vert * bar_areas[bar_size];
+  const tie_sp       = Math.min(16*bar_db_v, 48*tie_db, ped_size_use);
+
+  lines.push(
+    `  Base plate               = ${bp_N.toFixed(1)}" x ${bp_B.toFixed(1)}"`,
+    `  Pedestal size (square)   = ${ped_size_use.toFixed(1)}" x ${ped_size_use.toFixed(1)}"`,
+    `  Cover (not soil)         = ${ped_cover.toFixed(1)}"`,
+    `  Vertical bars            = ${n_vert}-#${bar_size} (${As_vert.toFixed(2)} in²)`,
+    `  ρ provided               = ${(As_vert/Ag_ped).toFixed(4)}  (min 0.005)`,
+    `  Anchor bolt circle dia   = ${anchor_bc.toFixed(1)}"`,
+    `  Rebar cage radius        = ${rebar_radius.toFixed(2)}"`,
+    `  Anchor radius            = ${anc_radius.toFixed(2)}"`,
+    `  Anchor-to-rebar clear    = ${anc_to_rebar.toFixed(2)}"  ${anc_ok?"OK ✓":"FAIL ✗ — Increase pedestal"}`,
+    `  Ties: #3 @ ${tie_sp.toFixed(0)}" o.c.`,
+  );
+  if (!anc_ok) warns.push(`Anchor bolts too close to vertical rebars: ${anc_to_rebar.toFixed(2)}" < ${min_clear_anc}"`);
+
+  // ── STEP 6: LRFD BEARING ─────────────────────────────
+  lines.push("", sep(), hdr("STEP 6 — LRFD BEARING CHECK"), sep());
+
+  const A_bp     = bp_N * bp_B;
+  const phi_Pn   = 0.65 * 0.85 * fc_ksi * A_bp;
+  const bearing_ok = phi_Pn >= Pu;
+
+  lines.push(
+    `  Base plate area A1       = ${A_bp.toFixed(2)} in²`,
+    `  φPn (bearing on conc)    = ${phi_Pn.toFixed(2)} kips`,
+    `  Pu                       = ${Pu.toFixed(2)} kips`,
+    `  Bearing                  ${bearing_ok?"OK ✓":"FAIL ✗"}`,
+  );
+  if (!bearing_ok) warns.push(`Bearing FAIL: Pu=${Pu.toFixed(1)}k > φPn=${phi_Pn.toFixed(1)}k`);
+
+  // ── SUMMARY ──────────────────────────────────────────
+  lines.push("", sep(), hdr("DESIGN SUMMARY"), sep(),
+    `  Column (HSS round)       : ${col_dia.toFixed(1)}" OD`,
+    `  Service / Factored Load  : P=${P.toFixed(1)} kips  /  Pu=${Pu.toFixed(1)} kips`,
+    `  f'c / fy                 : ${fc.toFixed(0)} psi / ${fy.toFixed(0)} psi`,
+    `  Soil bearing qa          : ${qa.toFixed(2)} ksf`,
+    ``,
+    `  USE:  Footing  ${L.toFixed(2)}' x ${L.toFixed(2)}' x ${t_use.toFixed(0)}"`,
+    `        Bars:    #${bar_sel} @ ${spacing.toFixed(1)}" o.c. each way (${n_total} bars)`,
+    `        Pedestal ${ped_size_use.toFixed(0)}" x ${ped_size_use.toFixed(0)}"`,
+    `        Vert:    ${n_vert}-#${bar_size}, Ties: #3 @ ${tie_sp.toFixed(0)}"`,
+    ``,
+    `  q_actual / qa            : ${q_actual.toFixed(3)} / ${qa.toFixed(2)} ksf  ${q_actual<=qa?"OK":"FAIL"}`,
+    `  Punching shear           : ${punch_ok?"OK ✓":"FAIL ✗"}`,
+    `  Beam shear               : ${beam_ok?"OK ✓":"FAIL ✗"}`,
+    `  Bearing (LRFD)           : ${bearing_ok?"OK ✓":"FAIL ✗"}`,
+    `  Anchor clearance         : ${anc_ok?"OK ✓":"FAIL ✗"}`,
+    ``,
+  );
+
+  const all_ok = q_actual<=qa && punch_ok && beam_ok && bearing_ok && anc_ok;
+  if (warns.length) {
+    lines.push(sep("─"), "  WARNINGS:");
+    warns.forEach(w => lines.push(`  !! ${w}`));
+    lines.push(sep("─"));
+  } else {
+    lines.push("  ALL CHECKS PASS ✓");
+  }
+  lines.push(sep("═"));
+
+  return {
+    lines, warns, all_ok,
+    L, t_use, d_use, q_actual, qa,
+    punch_ok, beam_ok, bearing_ok, anc_ok,
+    bar_sel, spacing, n_total,
+    ped_size_use, n_vert, bar_size, tie_sp,
+    phi_Pn, Vu_punch: pr.Vu_punch, phi_Vc_punch: pr.phi_Vc,
+  };
+}
+
+// ── UI HELPERS ──────────────────────────────────────────
+function g(id){ return parseFloat(document.getElementById(id).value)||0; }
+
+function colorCard(id, text, color){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.style.color = color;
+}
+
+function runCalc(){
+  const P        = g("P");
+  const Pu       = g("Pu");
+  const col_dia  = g("col_dia");
+  const bp_N     = g("bp_N");
+  const bp_B     = g("bp_B");
+  const ped_size = g("ped_size");
+  const qa       = g("qa");
+  const gamma    = g("gamma");
+  const Df       = g("Df");
+  const fc       = g("fc");
+  const fy       = g("fy");
+  const cover    = g("cover");
+  const anc_bc   = g("anc_bc");
+  const n_anc    = parseInt(document.getElementById("n_anc").value)||4;
+  const L_ov     = g("L_ov");
+  const t_ov     = g("t_ov");
+
+  if ([P,Pu,col_dia,bp_N,bp_B,ped_size,qa,gamma,Df,fc,fy].some(v=>v<=0)){
+    alert("All numeric inputs must be > 0"); return;
+  }
+
+  const res = designFooting(P, Pu, col_dia, bp_N, bp_B, ped_size,
+    qa, gamma, Df, fc, fy, cover, 6, 1.0, n_anc, anc_bc, L_ov, t_ov);
+
+  // Cards
+  const A = "var(--accent)", G = "var(--accent2)", R = "var(--danger)";
+  colorCard("c-footing",  `${res.L.toFixed(2)}' × ${res.L.toFixed(2)}'`, A);
+  colorCard("c-thick",    `${res.t_use.toFixed(0)}"  d=${res.d_use.toFixed(1)}"`, A);
+  colorCard("c-bearing",  `${res.q_actual.toFixed(3)} ksf`, res.q_actual<=res.qa?G:R);
+  colorCard("c-punch",    res.punch_ok?"OK ✓":"FAIL ✗", res.punch_ok?G:R);
+  colorCard("c-beam",     res.beam_ok?"OK ✓":"FAIL ✗", res.beam_ok?G:R);
+  colorCard("c-status",   res.all_ok?"ALL PASS":`${res.warns.length} WARN`, res.all_ok?G:R);
+
+  // Results text with color spans
+  const div = document.getElementById("results");
+  let html = "";
+  for (const line of res.lines){
+    const lo = line.toUpperCase();
+    let cls = "";
+    if(line.includes("═")||line.includes("─"))           cls="r-dim";
+    else if(lo.includes("STEP")&&!line.includes("═"))    cls="r-head";
+    else if(lo.includes("SUMMARY"))                      cls="r-title";
+    else if(lo.includes("OK ✓")||lo.includes("ALL CHECKS PASS")) cls="r-pass";
+    else if(lo.includes("FAIL")||line.includes("!!"))    cls="r-fail";
+    else if(line.includes("USE:"))                       cls="r-title";
+    html += `<span class="${cls}">${escHtml(line)}\n</span>`;
+  }
+  div.innerHTML = html;
+  div.scrollTop = 0;
+
+  // Store for save
+  lastReport = {lines: res.lines, proj: document.getElementById("proj").value};
+}
+
+function escHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function saveReport(){
+  if(!lastReport){ alert("Run calculation first."); return; }
+  const now = new Date();
+  const ds  = now.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+  const fn  = `Footing_Design_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}.txt`;
+  const content = [
+    "ISOLATED SQUARE FOOTING DESIGN — ACI 318-19 / NYC BC",
+    `Project: ${lastReport.proj}`,
+    `Date:    ${ds}`,
+    "ADN:     USUS0340  |  Queensborough Community College",
+    "=".repeat(68),
+    "",
+    ...lastReport.lines,
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content],{type:"text/plain"}));
+  a.download = fn;
+  a.click();
+}
+
+// Auto-calc on Enter in any input
+document.querySelectorAll("input[type=number]").forEach(el=>{
+  el.addEventListener("keydown", e=>{ if(e.key==="Enter") runCalc(); });
+  el.addEventListener("change", runCalc);
+});
+
+// Init date
+document.getElementById("adn-date").textContent +=
+  "  |  " + new Date().toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+// Run on load
+window.addEventListener("load", runCalc);
+</script>
+</body>
+</html>

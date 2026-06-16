@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Steel Column Design | AISC 360-22</title>
+<style>
+/* ── Reset & base ─────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0F2340;--blue:#1E4080;--lblue:#D6E4F7;--steel:#4A6FA5;
+  --green:#16A34A;--red:#DC2626;--amber:#F59E0B;
+  --bg:#F5F7FA;--white:#FFFFFF;--grey:#E2E8F0;--text:#1E293B;--muted:#64748B;
+  --radius:10px;--shadow:0 2px 8px rgba(0,0,0,.08);
+  --font:'Segoe UI',system-ui,sans-serif;--mono:'Courier New',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+h1,h2,h3{font-weight:600;line-height:1.2}
+
+/* ── Layout ───────────────────────────────────────────── */
+.page{max-width:1200px;margin:0 auto;padding:16px}
+.header{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);
+  border-radius:var(--radius);padding:20px 24px;color:#fff;margin-bottom:16px}
+.header h1{font-size:1.6rem;margin-bottom:4px}
+.header p{opacity:.75;font-size:.85rem}
+.main{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+@media(max-width:768px){.main{grid-template-columns:1fr}}
+
+/* ── Sidebar ──────────────────────────────────────────── */
+.sidebar{background:var(--white);border:1px solid var(--grey);
+  border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.sidebar-section{margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--grey)}
+.sidebar-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+
+/* ── Form controls ────────────────────────────────────── */
+label{display:block;font-size:.8rem;font-weight:500;color:var(--text);margin-bottom:4px}
+select,input[type=number],input[type=text]{
+  width:100%;padding:7px 10px;border:1.5px solid var(--grey);
+  border-radius:6px;font-size:.85rem;font-family:var(--font);
+  background:var(--white);color:var(--text);outline:none;transition:border .15s}
+select:focus,input:focus{border-color:var(--blue)}
+.form-row{margin-bottom:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ── Toggle ───────────────────────────────────────────── */
+.toggle-group{display:flex;background:var(--bg);border-radius:6px;padding:3px;margin-bottom:10px}
+.toggle-btn{flex:1;padding:6px;border:none;border-radius:4px;font-size:.82rem;
+  font-weight:600;cursor:pointer;transition:all .15s;background:transparent;color:var(--muted)}
+.toggle-btn.active{background:var(--white);color:var(--navy);
+  box-shadow:0 1px 4px rgba(0,0,0,.12)}
+
+/* ── Mode tabs ────────────────────────────────────────── */
+.mode-tabs{display:flex;gap:6px;margin-bottom:10px}
+.mode-tab{flex:1;padding:7px;border:1.5px solid var(--grey);border-radius:6px;
+  font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s;
+  background:var(--white);color:var(--muted)}
+.mode-tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* ── Boundary diagram ─────────────────────────────────── */
+.bc-diagram{background:var(--bg);border-radius:6px;padding:8px;
+  text-align:center;font-size:.7rem;color:var(--muted);
+  font-family:var(--mono);line-height:1.8;margin-top:6px}
+
+/* ── K info badge ─────────────────────────────────────── */
+.k-badge{background:var(--lblue);border-radius:6px;padding:7px 10px;
+  font-size:.82rem;font-weight:600;color:var(--blue);margin-top:6px;text-align:center}
+
+/* ── Calc button ──────────────────────────────────────── */
+.btn-calc{width:100%;padding:11px;background:var(--navy);color:#fff;
+  border:none;border-radius:6px;font-size:.95rem;font-weight:600;
+  cursor:pointer;transition:opacity .15s;margin-top:8px;font-family:var(--font)}
+.btn-calc:hover{opacity:.88}
+.btn-calc:active{opacity:.75}
+
+/* ── Results panel ────────────────────────────────────── */
+.results{background:var(--white);border:1px solid var(--grey);
+  border-radius:var(--radius);box-shadow:var(--shadow)}
+.results-placeholder{padding:48px;text-align:center;color:var(--muted)}
+.results-placeholder h3{font-size:1.1rem;margin-bottom:8px;color:var(--text)}
+
+/* ── Metrics row ──────────────────────────────────────── */
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
+  padding:14px;border-bottom:1px solid var(--grey)}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(3,1fr)}}
+.metric{background:var(--bg);border-radius:6px;padding:10px;text-align:center}
+.metric-val{font-size:1.3rem;font-weight:700;line-height:1.1;color:var(--navy)}
+.metric-lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--muted);margin-top:3px}
+
+/* ── Status banner ────────────────────────────────────── */
+.status-banner{padding:10px 14px;font-weight:600;font-size:.85rem;
+  border-bottom:1px solid var(--grey)}
+.status-ok  {background:#DCFCE7;color:var(--green)}
+.status-ng  {background:#FEE2E2;color:var(--red)}
+.status-warn{background:#FEF9C3;color:#854D0E}
+
+/* ── DCR bar ──────────────────────────────────────────── */
+.dcr-bar-wrap{height:8px;background:var(--grey);border-radius:4px;
+  margin-top:6px;overflow:hidden}
+.dcr-bar{height:100%;border-radius:4px;transition:width .4s ease}
+
+/* ── Tabs ─────────────────────────────────────────────── */
+.tabs{display:flex;border-bottom:2px solid var(--grey);padding:0 14px}
+.tab{padding:10px 14px;font-size:.82rem;font-weight:600;cursor:pointer;
+  color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px;
+  transition:all .15s}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-panel{padding:16px;display:none}
+.tab-panel.active{display:block}
+
+/* ── Equations ────────────────────────────────────────── */
+.eq-step{margin-bottom:12px;border-radius:6px;overflow:hidden}
+.eq-label{padding:7px 12px;background:var(--blue);color:#fff;
+  font-size:.78rem;font-weight:600}
+.eq-body{padding:10px 12px;background:#1A2636;color:#90D4A8;
+  font-family:var(--mono);font-size:.78rem;line-height:1.7;white-space:pre-wrap}
+
+/* ── Section props table ──────────────────────────────── */
+.props-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.props-grid{grid-template-columns:1fr}}
+.prop-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.prop-table th{background:var(--blue);color:#fff;padding:6px 10px;
+  text-align:left;font-weight:600;font-size:.75rem}
+.prop-table td{padding:5px 10px;border-bottom:1px solid var(--grey)}
+.prop-table tr:last-child td{border-bottom:none}
+.prop-table tr:nth-child(even) td{background:var(--bg)}
+.prop-val{font-weight:600;color:var(--navy);text-align:right}
+
+/* ── Candidates table ─────────────────────────────────── */
+.cand-table{width:100%;border-collapse:collapse;font-size:.78rem}
+.cand-table th{background:var(--blue);color:#fff;padding:7px 10px;
+  text-align:center;font-weight:600;font-size:.75rem;white-space:nowrap}
+.cand-table td{padding:5px 10px;border-bottom:1px solid var(--grey);text-align:center}
+.cand-table tr:hover td{background:var(--lblue)}
+.cand-table .rec-row td{background:#DCFCE7;font-weight:700}
+.dcr-ok  {color:var(--green);font-weight:700}
+.dcr-warn{color:#854D0E;font-weight:700}
+.dcr-ng  {color:var(--red);font-weight:700}
+
+/* ── P-M diagram ──────────────────────────────────────── */
+#pmCanvas{width:100%;max-width:420px;display:block;margin:0 auto;
+  border:1px solid var(--grey);border-radius:6px}
+.pm-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.pm-metric{background:var(--bg);border-radius:6px;padding:8px;text-align:center}
+.pm-metric .v{font-size:1.1rem;font-weight:700;color:var(--navy)}
+.pm-metric .l{font-size:.68rem;color:var(--muted);text-transform:uppercase}
+
+/* ── Print button ─────────────────────────────────────── */
+.btn-print{padding:7px 14px;background:var(--steel);color:#fff;border:none;
+  border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;
+  font-family:var(--font);margin-left:8px}
+.btn-print:hover{opacity:.85}
+.results-header{display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;border-bottom:1px solid var(--grey)}
+.results-title{font-size:.85rem;font-weight:600;color:var(--muted)}
+
+@media print{
+  .sidebar,.btn-print,.tabs,.tab-panel:not(.active){display:none!important}
+  .main{grid-template-columns:1fr}
+  .tab-panel.active{display:block!important;padding:0}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- Header -->
+<div class="header">
+  <h1>🏗️ Steel Column Design</h1>
+  <p>AISC 360-22 Chapter E / F / H &nbsp;·&nbsp; W · HSS Square · HSS Rectangular · HSS Round &nbsp;·&nbsp; ASD / LRFD</p>
+</div>
+
+<div class="main">
+<!-- ══════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════ -->
+<div class="sidebar">
+
+  <!-- Method -->
+  <div class="sidebar-section">
+    <div class="section-title">Design Method</div>
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="btnLRFD" onclick="setMethod('LRFD')">LRFD</button>
+      <button class="toggle-btn"        id="btnASD"  onclick="setMethod('ASD')">ASD</button>
+    </div>
+    <!-- Mode -->
+    <div class="section-title" style="margin-top:10px">Mode</div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabCheck"  onclick="setMode('check')">Capacity Check</button>
+      <button class="mode-tab"        id="tabDesign" onclick="setMode('design')">New Design</button>
+    </div>
+  </div>
+
+  <!-- Section -->
+  <div class="sidebar-section">
+    <div class="section-title">Section & Material</div>
+    <div class="form-row">
+      <label>Section Type</label>
+      <select id="secType" onchange="onSecTypeChange()">
+        <option value="W">W — Wide Flange</option>
+        <option value="HSS_SQ">HSS Square</option>
+        <option value="HSS_RECT">HSS Rectangular</option>
+        <option value="HSS_RD">HSS Round / Pipe</option>
+      </select>
+    </div>
+    <div class="form-row" id="secNameRow">
+      <label>Section Size</label>
+      <select id="secName"></select>
+    </div>
+    <div class="form-row">
+      <label>Steel Fy (ksi)</label>
+      <select id="Fy">
+        <option value="36">36 ksi — A36</option>
+        <option value="46">46 ksi — A572 Gr.46</option>
+        <option value="50" selected>50 ksi — A572 Gr.50</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Geometry -->
+  <div class="sidebar-section">
+    <div class="section-title">Column Geometry</div>
+    <div class="form-row">
+      <label>Column Height L (ft)</label>
+      <input type="number" id="L" value="14" min="2" max="100" step="0.5">
+    </div>
+    <div class="form-row">
+      <label>Bottom Boundary</label>
+      <select id="bcBot" onchange="updateK()">
+        <option value="fix" selected>Fixed</option>
+        <option value="pin">Pinned</option>
+        <option value="roller">Roller</option>
+        <option value="free">Free</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Top Boundary</label>
+      <select id="bcTop" onchange="updateK()">
+        <option value="pin" selected>Pinned</option>
+        <option value="fix">Fixed</option>
+        <option value="roller">Roller</option>
+        <option value="free">Free</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label><input type="checkbox" id="useCustomK" onchange="updateK()"> Custom K</label>
+      <input type="number" id="customK" value="1.0" min="0.3" max="3.0" step="0.05"
+             style="display:none;margin-top:4px">
+    </div>
+    <div class="k-badge" id="kBadge">K = 0.80 &nbsp;|&nbsp; KL = 134.4 in (11.2 ft)</div>
+    <div class="bc-diagram" id="bcDiagram">Fixed base │ Column │ ○ Pinned top</div>
+  </div>
+
+  <!-- Loads -->
+  <div class="sidebar-section">
+    <div class="section-title">Applied Loads</div>
+    <div class="form-row">
+      <label id="demandLabel">Factored Pu (kips)</label>
+      <input type="number" id="demand" value="600" min="1" step="10">
+    </div>
+    <div id="momentInputs">
+      <div class="form-row">
+        <label id="muxLabel">Mux — Strong axis (kip-ft)</label>
+        <input type="number" id="Mux" value="0" min="0" step="5">
+      </div>
+      <div class="form-row">
+        <label id="muyLabel">Muy — Weak axis (kip-ft)</label>
+        <input type="number" id="Muy" value="0" min="0" step="5">
+      </div>
+      <div class="form-row">
+        <label>Unbraced Length Lb (ft)</label>
+        <input type="number" id="Lb" value="14" min="0" step="0.5">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Project Name</label>
+      <input type="text" id="projectName" value="Steel Column Design Project">
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">🔄 Calculate</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     RESULTS
+══════════════════════════════════════════════════ -->
+<div class="results" id="resultsPanel">
+  <div class="results-placeholder" id="placeholder">
+    <h3>🏗️ Steel Column Design Tool</h3>
+    <p>Configure parameters in the sidebar,<br>then click <strong>Calculate</strong>.</p>
+    <br>
+    <p style="font-size:.8rem;color:var(--muted)">
+      AISC 360-22 Chapter E · Fe, Fcr, Pn · Local buckling E7<br>
+      Chapter F · Mn (LTB for W-shapes) · Chapter H · P-M Interaction
+    </p>
+  </div>
+  <div id="resultsContent" style="display:none">
+    <div class="results-header">
+      <span class="results-title" id="resultsTitle">Results</span>
+      <div>
+        <button class="btn-print" onclick="exportReport()">📥 Export Report (.txt)</button>
+        <button class="btn-print" onclick="printReport()" style="margin-left:6px">📄 Print / PDF</button>
+      </div>
+    </div>
+    <div class="metrics" id="metricsRow"></div>
+    <div id="statusBanner" class="status-banner"></div>
+    <div class="dcr-bar-wrap" style="margin:0 14px 0"><div class="dcr-bar" id="dcrBar"></div></div>
+
+    <div class="tabs" id="tabsRow">
+      <div class="tab active" onclick="showTab('calcTab',this)">📋 Calculations</div>
+      <div class="tab" onclick="showTab('chartTab',this)">📊 Charts</div>
+      <div class="tab" onclick="showTab('propsTab',this)">🗂️ Properties</div>
+      <div class="tab" onclick="showTab('candsTab',this)" id="candsTabBtn">📐 Candidates</div>
+      <div class="tab" onclick="showTab('pmTab',this)" id="pmTabBtn">⚡ P-M</div>
+    </div>
+
+    <div class="tab-panel active" id="calcTab"></div>
+    <div class="tab-panel" id="chartTab">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 0">
+        <div>
+          <canvas id="capacityChart" height="220"></canvas>
+        </div>
+        <div>
+          <canvas id="dcrGauge" height="220"></canvas>
+        </div>
+      </div>
+      <canvas id="columnCurve" height="220" style="margin-top:4px"></canvas>
+    </div>
+    <div class="tab-panel" id="propsTab"></div>
+    <div class="tab-panel" id="candsTab"></div>
+    <div class="tab-panel" id="pmTab"></div>
+  </div>
+</div>
+</div><!-- .main -->
+</div><!-- .page -->
+
+<script>
+// ══════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════
+const Es = 29000;
+const PHI_C = 0.90, OMEGA_C = 1.67;
+const PHI_B = 0.90, OMEGA_B = 1.67;
+
+// ══════════════════════════════════════════════════════════
+// SECTION DATABASE — exact match to Python sections.py
+// ══════════════════════════════════════════════════════════
+const DB = {
+W:[
+  {n:"W4x13",  As:3.83, d:4.16, bf:4.060,tf:0.345,tw:0.280,Ix:11.3,  Iy:3.86,  rx:1.72,ry:1.00,Zx:6.28,  Zy:2.92,  J:0.152,wt:13},
+  {n:"W5x19",  As:5.56, d:5.15, bf:5.030,tf:0.430,tw:0.270,Ix:26.3,  Iy:9.13,  rx:2.17,ry:1.28,Zx:12.6,  Zy:5.53,  J:0.313,wt:19},
+  {n:"W6x9",   As:2.68, d:5.90, bf:3.940,tf:0.215,tw:0.170,Ix:16.4,  Iy:2.20,  rx:2.47,ry:0.905,Zx:6.23, Zy:1.72,  J:0.046,wt:9},
+  {n:"W6x15",  As:4.43, d:5.99, bf:5.990,tf:0.260,tw:0.230,Ix:29.1,  Iy:9.72,  rx:2.56,ry:1.46,Zx:10.8,  Zy:4.75,  J:0.101,wt:15},
+  {n:"W6x20",  As:5.87, d:6.20, bf:6.020,tf:0.365,tw:0.260,Ix:41.4,  Iy:13.3,  rx:2.66,ry:1.51,Zx:15.3,  Zy:6.72,  J:0.276,wt:20},
+  {n:"W6x25",  As:7.34, d:6.38, bf:6.080,tf:0.455,tw:0.320,Ix:53.4,  Iy:17.1,  rx:2.70,ry:1.52,Zx:19.9,  Zy:8.56,  J:0.524,wt:25},
+  {n:"W8x24",  As:7.08, d:7.93, bf:6.495,tf:0.400,tw:0.245,Ix:82.7,  Iy:18.3,  rx:3.42,ry:1.61,Zx:24.3,  Zy:8.57,  J:0.346,wt:24},
+  {n:"W8x31",  As:9.13, d:8.00, bf:7.995,tf:0.435,tw:0.285,Ix:110.0, Iy:37.1,  rx:3.47,ry:2.02,Zx:31.2,  Zy:14.1,  J:0.536,wt:31},
+  {n:"W8x40",  As:11.7, d:8.25, bf:8.070,tf:0.560,tw:0.360,Ix:146.0, Iy:49.1,  rx:3.53,ry:2.04,Zx:43.1,  Zy:18.5,  J:1.12, wt:40},
+  {n:"W8x48",  As:14.1, d:8.50, bf:8.110,tf:0.685,tw:0.400,Ix:184.0, Iy:60.9,  rx:3.61,ry:2.08,Zx:54.0,  Zy:22.9,  J:1.96, wt:48},
+  {n:"W8x58",  As:17.1, d:8.75, bf:8.220,tf:0.810,tw:0.510,Ix:228.0, Iy:75.1,  rx:3.65,ry:2.10,Zx:68.7,  Zy:27.9,  J:3.34, wt:58},
+  {n:"W10x33", As:9.71, d:9.73, bf:7.960,tf:0.435,tw:0.290,Ix:170.0, Iy:36.6,  rx:4.19,ry:1.94,Zx:38.8,  Zy:14.0,  J:0.583,wt:33},
+  {n:"W10x49", As:14.4, d:10.00,bf:10.000,tf:0.560,tw:0.340,Ix:272.0,Iy:93.4,  rx:4.35,ry:2.54,Zx:60.4,  Zy:28.3,  J:1.39, wt:49},
+  {n:"W10x60", As:17.6, d:10.22,bf:10.080,tf:0.680,tw:0.420,Ix:341.0,Iy:116.0, rx:4.39,ry:2.57,Zx:75.6,  Zy:35.0,  J:2.48, wt:60},
+  {n:"W10x77", As:22.6, d:10.60,bf:10.190,tf:0.870,tw:0.530,Ix:455.0,Iy:154.0, rx:4.49,ry:2.60,Zx:97.6,  Zy:45.9,  J:4.98, wt:77},
+  {n:"W10x88", As:25.9, d:10.84,bf:10.265,tf:0.990,tw:0.605,Ix:534.0,Iy:179.0, rx:4.54,ry:2.63,Zx:113.0, Zy:53.1,  J:7.33, wt:88},
+  {n:"W10x100",As:29.4, d:11.10,bf:10.340,tf:1.120,tw:0.680,Ix:623.0,Iy:207.0, rx:4.60,ry:2.65,Zx:130.0, Zy:61.6,  J:10.9, wt:100},
+  {n:"W12x40", As:11.7, d:11.94,bf:8.005, tf:0.515,tw:0.295,Ix:307.0,Iy:44.1,  rx:5.13,ry:1.94,Zx:57.0,  Zy:16.8,  J:0.810,wt:40},
+  {n:"W12x53", As:15.6, d:12.07,bf:9.995, tf:0.575,tw:0.345,Ix:425.0,Iy:95.8,  rx:5.23,ry:2.48,Zx:77.9,  Zy:29.1,  J:1.58, wt:53},
+  {n:"W12x72", As:21.1, d:12.25,bf:12.040,tf:0.670,tw:0.430,Ix:597.0,Iy:195.0, rx:5.31,ry:3.04,Zx:108.0, Zy:49.2,  J:2.93, wt:72},
+  {n:"W12x96", As:28.2, d:12.71,bf:12.160,tf:0.900,tw:0.550,Ix:833.0,Iy:270.0, rx:5.44,ry:3.09,Zx:147.0, Zy:67.5,  J:7.05, wt:96},
+  {n:"W12x120",As:35.2, d:13.12,bf:12.320,tf:1.105,tw:0.710,Ix:1070.0,Iy:345.0,rx:5.51,ry:3.13,Zx:186.0, Zy:85.4,  J:13.7, wt:120},
+  {n:"W14x48", As:14.1, d:13.79,bf:8.031, tf:0.595,tw:0.340,Ix:485.0,Iy:51.4,  rx:5.85,ry:1.91,Zx:78.4,  Zy:19.6,  J:1.45, wt:48},
+  {n:"W14x61", As:17.9, d:13.89,bf:9.995, tf:0.645,tw:0.375,Ix:640.0,Iy:107.0, rx:5.98,ry:2.45,Zx:102.0, Zy:32.8,  J:2.19, wt:61},
+  {n:"W14x82", As:24.0, d:14.31,bf:10.130,tf:0.855,tw:0.510,Ix:881.0,Iy:148.0, rx:6.05,ry:2.48,Zx:139.0, Zy:44.8,  J:5.07, wt:82},
+  {n:"W14x99", As:29.1, d:14.16,bf:14.565,tf:0.780,tw:0.485,Ix:1110.0,Iy:402.0,rx:6.17,ry:3.71,Zx:173.0, Zy:83.6,  J:5.37, wt:99},
+  {n:"W14x120",As:35.3, d:14.48,bf:14.670,tf:0.940,tw:0.590,Ix:1380.0,Iy:495.0,rx:6.24,ry:3.74,Zx:212.0, Zy:102.0, J:9.37, wt:120},
+  {n:"W14x145",As:42.7, d:14.78,bf:15.500,tf:1.090,tw:0.680,Ix:1710.0,Iy:677.0,rx:6.33,ry:3.98,Zx:260.0, Zy:133.0, J:15.2, wt:145},
+  {n:"W14x176",As:51.8, d:15.22,bf:15.650,tf:1.310,tw:0.830,Ix:2140.0,Iy:838.0,rx:6.43,ry:4.02,Zx:320.0, Zy:163.0, J:26.5, wt:176},
+  {n:"W14x211",As:62.0, d:15.72,bf:15.800,tf:1.560,tw:0.980,Ix:2660.0,Iy:1030.0,rx:6.55,ry:4.07,Zx:390.0,Zy:198.0, J:45.1, wt:211},
+  {n:"W16x57", As:16.8, d:16.43,bf:7.120, tf:0.715,tw:0.430,Ix:758.0,Iy:43.1,  rx:6.72,ry:1.60,Zx:105.0, Zy:18.9,  J:2.22, wt:57},
+  {n:"W16x77", As:22.6, d:16.52,bf:10.295,tf:0.760,tw:0.455,Ix:1110.0,Iy:138.0,rx:7.00,ry:2.47,Zx:150.0, Zy:41.2,  J:3.10, wt:77},
+  {n:"W16x100",As:29.4, d:16.97,bf:10.425,tf:0.985,tw:0.585,Ix:1490.0,Iy:186.0,rx:7.10,ry:2.51,Zx:198.0, Zy:54.9,  J:6.78, wt:100},
+],
+HSS_SQ:[
+  {n:"HSS3x3x1/4",  b:3.0, t:0.233,As:2.48, I:2.59,  r:1.02,wt:8.81},
+  {n:"HSS4x4x1/4",  b:4.0, t:0.233,As:3.37, I:7.80,  r:1.52,wt:11.97},
+  {n:"HSS4x4x3/8",  b:4.0, t:0.349,As:4.78, I:10.4,  r:1.47,wt:16.96},
+  {n:"HSS5x5x1/4",  b:5.0, t:0.233,As:4.30, I:18.5,  r:2.07,wt:15.24},
+  {n:"HSS5x5x3/8",  b:5.0, t:0.349,As:6.18, I:25.2,  r:2.02,wt:21.96},
+  {n:"HSS6x6x1/4",  b:6.0, t:0.233,As:5.24, I:33.9,  r:2.54,wt:18.55},
+  {n:"HSS6x6x3/8",  b:6.0, t:0.349,As:7.58, I:47.1,  r:2.49,wt:26.97},
+  {n:"HSS6x6x1/2",  b:6.0, t:0.465,As:9.74, I:57.9,  r:2.44,wt:35.11},
+  {n:"HSS7x7x1/4",  b:7.0, t:0.233,As:6.17, I:55.2,  r:2.99,wt:21.86},
+  {n:"HSS7x7x3/8",  b:7.0, t:0.349,As:8.97, I:77.5,  r:2.94,wt:31.98},
+  {n:"HSS7x7x1/2",  b:7.0, t:0.465,As:11.6, I:96.4,  r:2.88,wt:41.75},
+  {n:"HSS8x8x1/4",  b:8.0, t:0.233,As:7.10, I:96.3,  r:3.68,wt:25.17},
+  {n:"HSS8x8x3/8",  b:8.0, t:0.349,As:10.4, I:137.0, r:3.63,wt:36.99},
+  {n:"HSS8x8x1/2",  b:8.0, t:0.465,As:13.5, I:171.0, r:3.56,wt:48.85},
+  {n:"HSS8x8x5/8",  b:8.0, t:0.581,As:16.4, I:201.0, r:3.50,wt:58.98},
+  {n:"HSS10x10x3/8",b:10.0,t:0.349,As:13.2, I:277.0, r:4.58,wt:46.99},
+  {n:"HSS10x10x1/2",b:10.0,t:0.465,As:17.4, I:354.0, r:4.51,wt:62.46},
+  {n:"HSS12x12x3/8",b:12.0,t:0.349,As:16.0, I:491.0, r:5.54,wt:56.98},
+  {n:"HSS12x12x1/2",b:12.0,t:0.465,As:21.2, I:635.0, r:5.47,wt:75.33},
+  {n:"HSS14x14x1/2",b:14.0,t:0.465,As:25.0, I:1020.0,r:6.39,wt:88.16},
+  {n:"HSS16x16x1/2",b:16.0,t:0.465,As:28.9, I:1560.0,r:7.35,wt:101.0},
+  {n:"HSS16x16x5/8",b:16.0,t:0.581,As:35.9, I:1900.0,r:7.28,wt:126.0},
+],
+HSS_RECT:[
+  {n:"HSS6x4x1/4",  b:6.0,h:4.0,t:0.233,As:4.30, Ix:23.8, Iy:12.2, rx:2.35,ry:1.69,wt:15.24},
+  {n:"HSS6x4x3/8",  b:6.0,h:4.0,t:0.349,As:6.18, Ix:32.8, Iy:16.7, rx:2.30,ry:1.64,wt:21.96},
+  {n:"HSS8x6x1/4",  b:8.0,h:6.0,t:0.233,As:5.97, Ix:63.6, Iy:38.0, rx:3.27,ry:2.52,wt:21.21},
+  {n:"HSS8x6x3/8",  b:8.0,h:6.0,t:0.349,As:8.68, Ix:89.8, Iy:53.7, rx:3.22,ry:2.49,wt:30.81},
+  {n:"HSS8x6x1/2",  b:8.0,h:6.0,t:0.465,As:11.3, Ix:112.0,Iy:67.2, rx:3.15,ry:2.44,wt:40.35},
+  {n:"HSS10x6x3/8", b:10.0,h:6.0,t:0.349,As:10.4,Ix:162.0,Iy:68.0, rx:3.95,ry:2.56,wt:36.99},
+  {n:"HSS10x8x3/8", b:10.0,h:8.0,t:0.349,As:11.6,Ix:194.0,Iy:128.0,rx:4.08,ry:3.32,wt:41.39},
+  {n:"HSS10x8x1/2", b:10.0,h:8.0,t:0.465,As:15.1,Ix:245.0,Iy:163.0,rx:4.02,ry:3.28,wt:54.52},
+  {n:"HSS12x8x3/8", b:12.0,h:8.0,t:0.349,As:13.2,Ix:323.0,Iy:152.0,rx:4.95,ry:3.39,wt:47.01},
+  {n:"HSS12x8x1/2", b:12.0,h:8.0,t:0.465,As:17.4,Ix:413.0,Iy:194.0,rx:4.87,ry:3.34,wt:62.46},
+  {n:"HSS14x10x1/2",b:14.0,h:10.0,t:0.465,As:21.2,Ix:762.0,Iy:407.0,rx:6.00,ry:4.38,wt:75.33},
+  {n:"HSS16x12x1/2",b:16.0,h:12.0,t:0.465,As:25.0,Ix:1220.0,Iy:742.0,rx:6.98,ry:5.45,wt:88.16},
+],
+HSS_RD:[
+  {n:"HSS 4 x 1/4",       OD:4.000, t:0.220,As:2.52, I:4.56,  r:1.34,wt:8.58},
+  {n:"HSS 4-1/2 x 1/4",  OD:4.500, t:0.220,As:2.85, I:6.56,  r:1.52,wt:9.70},
+  {n:"HSS 5 x 1/4",       OD:5.000, t:0.233,As:3.44, I:9.89,  r:1.69,wt:11.66},
+  {n:"HSS 5-9/16 x 5/16", OD:5.563, t:0.240,As:3.96, I:13.8,  r:1.87,wt:13.42},
+  {n:"HSS 6 x 1/4",       OD:6.000, t:0.233,As:4.15, I:17.4,  r:2.05,wt:14.10},
+  {n:"HSS 6 x 5/16",      OD:6.000, t:0.291,As:5.12, I:21.1,  r:2.03,wt:17.32},
+  {n:"HSS 6-5/8 x 5/16",  OD:6.625, t:0.261,As:5.13, I:24.6,  r:2.19,wt:17.40},
+  {n:"HSS 6-5/8 x 7/16",  OD:6.625, t:0.403,As:7.65, I:34.7,  r:2.13,wt:25.97},
+  {n:"HSS 7 x 5/16",      OD:7.000, t:0.280,As:5.80, I:30.8,  r:2.30,wt:19.66},
+  {n:"HSS 8-5/8 x 1/4",   OD:8.625, t:0.233,As:5.97, I:52.8,  r:2.97,wt:20.25},
+  {n:"HSS 8-5/8 x 3/8",   OD:8.625, t:0.300,As:7.69, I:67.1,  r:2.95,wt:26.06},
+  {n:"HSS 8-5/8 x 1/2",   OD:8.625, t:0.465,As:11.7, I:98.8,  r:2.91,wt:39.57},
+  {n:"HSS 10-3/4 x 3/8",  OD:10.750,t:0.340,As:10.9, I:147.0, r:3.67,wt:36.91},
+  {n:"HSS 10-3/4 x 1/2",  OD:10.750,t:0.465,As:14.7, I:194.0, r:3.63,wt:49.94},
+  {n:"HSS 12-3/4 x 3/8",  OD:12.750,t:0.349,As:13.3, I:254.0, r:4.37,wt:45.01},
+  {n:"HSS 12-3/4 x 1/2",  OD:12.750,t:0.465,As:17.5, I:330.0, r:4.34,wt:59.43},
+  {n:"HSS 14 x 3/8",       OD:14.000,t:0.349,As:14.6, I:337.0, r:4.80,wt:49.56},
+  {n:"HSS 14 x 1/2",       OD:14.000,t:0.465,As:19.3, I:440.0, r:4.77,wt:65.48},
+  {n:"HSS 16 x 3/8",       OD:16.000,t:0.349,As:16.8, I:509.0, r:5.51,wt:56.61},
+  {n:"HSS 16 x 1/2",       OD:16.000,t:0.465,As:22.2, I:667.0, r:5.48,wt:75.37},
+  {n:"HSS 16 x 5/8",       OD:16.000,t:0.581,As:27.5, I:819.0, r:5.46,wt:93.24},
+  {n:"HSS 18 x 1/2",       OD:18.000,t:0.465,As:25.1, I:960.0, r:6.18,wt:85.10},
+  {n:"HSS 20 x 1/2",       OD:20.000,t:0.465,As:28.0, I:1330.0,r:6.89,wt:94.82},
+]};
+
+// ══════════════════════════════════════════════════════════
+// K FACTOR MAP
+// ══════════════════════════════════════════════════════════
+const K_MAP = {
+  'fix-fix':0.65,'fix-pin':0.80,'pin-fix':0.80,
+  'pin-pin':1.00,'pin-roller':1.00,'roller-pin':1.00,
+  'fix-roller':1.20,'roller-fix':1.20,
+  'fix-free':2.10,'free-fix':2.10,
+};
+const BC_DIAGRAMS = {
+  'fix-pin':'▓▓ Fixed base\n│\n│   Column\n│\n○ Pinned top',
+  'pin-pin':'○ Pinned top\n│\n│   Column\n│\n○ Pinned base',
+  'fix-fix':'▓▓ Fixed top\n│\n│   Column\n│\n▓▓ Fixed base',
+  'fix-free':'→ Free top\n│\n│   Column\n│\n▓▓ Fixed base',
+  'fix-roller':'⟷ Roller top\n│\n│   Column\n│\n▓▓ Fixed base',
+  'pin-roller':'⟷ Roller top\n│\n│   Column\n│\n○ Pinned base',
+};
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let METHOD='LRFD', MODE='check', RESULT=null, ALL_RESULTS=[];
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+function init(){
+  onSecTypeChange();
+  updateK();
+}
+
+function setMethod(m){
+  METHOD=m;
+  document.getElementById('btnLRFD').classList.toggle('active',m==='LRFD');
+  document.getElementById('btnASD').classList.toggle('active',m==='ASD');
+  document.getElementById('demandLabel').textContent=
+    m==='LRFD'?'Factored Pu (kips)':'Service Pa (kips)';
+  document.getElementById('muxLabel').textContent=
+    m==='LRFD'?'Mux — Strong axis (kip-ft)':'Max — Strong axis (kip-ft)';
+  document.getElementById('muyLabel').textContent=
+    m==='LRFD'?'Muy — Weak axis (kip-ft)':'May — Weak axis (kip-ft)';
+}
+
+function setMode(m){
+  MODE=m;
+  document.getElementById('tabCheck').classList.toggle('active',m==='check');
+  document.getElementById('tabDesign').classList.toggle('active',m==='design');
+  document.getElementById('secNameRow').style.display=m==='check'?'':'none';
+  document.getElementById('momentInputs').style.display=m==='check'?'':'none';
+}
+
+function onSecTypeChange(){
+  const t=document.getElementById('secType').value;
+  const sel=document.getElementById('secName');
+  sel.innerHTML='';
+  DB[t].forEach(s=>{
+    const o=document.createElement('option');
+    o.value=s.n; o.textContent=s.n; sel.appendChild(o);
+  });
+}
+
+function updateK(){
+  const bot=document.getElementById('bcBot').value;
+  const top=document.getElementById('bcTop').value;
+  const useC=document.getElementById('useCustomK').checked;
+  const cK=document.getElementById('customK');
+  cK.style.display=useC?'block':'none';
+
+  let K=useC?parseFloat(cK.value):
+    (K_MAP[bot+'-'+top]||K_MAP[top+'-'+bot]||1.0);
+  const L=parseFloat(document.getElementById('L').value)||14;
+  const KL=K*L*12;
+  document.getElementById('kBadge').textContent=
+    `K = ${K.toFixed(2)}  |  KL = ${KL.toFixed(1)} in (${(KL/12).toFixed(2)} ft)`;
+  const diag=BC_DIAGRAMS[bot+'-'+top]||BC_DIAGRAMS[top+'-'+bot]||'Custom';
+  document.getElementById('bcDiagram').textContent=diag;
+}
+
+// ══════════════════════════════════════════════════════════
+// CHAPTER E ENGINE — exact match to Python
+// ══════════════════════════════════════════════════════════
+function getK(){
+  const bot=document.getElementById('bcBot').value;
+  const top=document.getElementById('bcTop').value;
+  if(document.getElementById('useCustomK').checked)
+    return parseFloat(document.getElementById('customK').value)||1.0;
+  return K_MAP[bot+'-'+top]||K_MAP[top+'-'+bot]||1.0;
+}
+
+function calcSection(sec, secType, Fy, L, K, demand){
+  const Ag=sec.As, rMin=(secType==='W')?sec.ry:(secType==='HSS_RECT')?
+    Math.min(sec.rx,sec.ry):sec.r;
+  const KL=K*L*12, KLr=KL/rMin;
+
+  // Local buckling E7
+  let Ae=Ag, compact=true, lbNote='';
+  if(secType==='W'){
+    const bOverT=(sec.bf/2)/sec.tf;
+    const lr=0.56*Math.sqrt(Es/Fy);
+    if(bOverT>lr){compact=false;
+      const Qs=Math.max(Math.min(1.340-0.00447*bOverT*Math.sqrt(Fy/Es),1.0),0);
+      Ae=Qs*Ag;
+      lbNote=`Flange slender: b/t=${bOverT.toFixed(2)} > λr=${lr.toFixed(2)} → Qs=${Qs.toFixed(3)} Ae=${Ae.toFixed(2)} in²`;
+    } else lbNote=`Flange compact: b/t=${bOverT.toFixed(2)} ≤ λr=${lr.toFixed(2)} ✓`;
+  } else if(secType==='HSS_SQ'){
+    const bOverT=(sec.b-3*sec.t)/sec.t;
+    const lr=1.40*Math.sqrt(Es/Fy);
+    if(bOverT>lr){compact=false;
+      const be=Math.min(1.92*sec.t*Math.sqrt(Es/Fy)*(1-0.38/bOverT*Math.sqrt(Es/Fy)),sec.b);
+      Ae=Math.max(Ag-4*(sec.b-be)*sec.t,0.5*Ag);
+      lbNote=`Wall slender: b/t=${bOverT.toFixed(2)} > λr=${lr.toFixed(2)} → Ae=${Ae.toFixed(2)} in²`;
+    } else lbNote=`Wall compact: b/t=${bOverT.toFixed(2)} ≤ λr=${lr.toFixed(2)} ✓`;
+  } else if(secType==='HSS_RECT'){
+    const bMin=Math.min(sec.b,sec.h);
+    const bOverT=(bMin-3*sec.t)/sec.t, lr=1.40*Math.sqrt(Es/Fy);
+    if(bOverT>lr){compact=false;
+      lbNote=`Wall slender: b/t=${bOverT.toFixed(2)} > λr=${lr.toFixed(2)}`;}
+    else lbNote=`Wall compact: b/t=${bOverT.toFixed(2)} ≤ λr=${lr.toFixed(2)} ✓`;
+  } else { // HSS_RD
+    const DOverT=sec.OD/sec.t, lr=0.11*Es/Fy;
+    if(DOverT>lr){compact=false;
+      const FcrL=(0.038*Es/(DOverT*Fy)+2/3)*Fy;
+      Ae=Math.max((FcrL/Fy)*Ag,0.5*Ag);
+      lbNote=`Round slender: D/t=${DOverT.toFixed(2)} > λr=${lr.toFixed(2)} → Ae=${Ae.toFixed(2)} in²`;
+    } else lbNote=`Round compact: D/t=${DOverT.toFixed(2)} ≤ λr=${lr.toFixed(2)} ✓`;
+  }
+
+  // Fe, Fcr, Pn
+  const Fe=Math.PI**2*Es/KLr**2;
+  const ratio=Fy/Fe;
+  const Fcr=ratio<=2.25?(0.658**ratio)*Fy:0.877*Fe;
+  const governs=ratio<=2.25?'Inelastic Buckling':'Elastic Buckling';
+  const Pn=Fcr*Ae;
+  const phiPn=PHI_C*Pn, PnOmega=Pn/OMEGA_C;
+  const cap=METHOD==='LRFD'?phiPn:PnOmega;
+  const DCR=cap>0?demand/cap:999;
+
+  return {sec,secType,Fy,Ag,rMin,L,K,KL,KLr,Ae,compact,lbNote,
+    Fe,Fcr,Pn,phiPn,PnOmega,cap,demand,DCR,governs,
+    ok:DCR<=1.0, warnKLr:KLr>200};
+}
+
+// ══════════════════════════════════════════════════════════
+// CHAPTER F — Flexural Strength
+// ══════════════════════════════════════════════════════════
+function calcFlexural(r, Lb){
+  const {sec,secType,Fy}=r;
+  const LbIn=Lb*12;
+  let MnX,MnY,MpX,MpY,flexNote='';
+
+  if(secType==='W'){
+    const Sx=sec.Ix/(sec.d/2);
+    const ho=sec.d-sec.tf, Cw=sec.Iy*ho*ho/4;
+    const rts=Math.sqrt(Math.sqrt(sec.Iy*Cw)/Sx);
+    const Lp=1.76*sec.ry*Math.sqrt(Es/Fy);
+    const X2=sec.J/(Sx*ho);
+    const Lr=1.95*rts*(Es/(0.7*Fy))*Math.sqrt(X2+Math.sqrt(X2*X2+6.76*(0.7*Fy/Es)**2));
+    MpX=Fy*sec.Zx;
+    if(LbIn<=Lp||Lb===0){MnX=MpX;flexNote=`Lb≤Lp=${(Lp/12).toFixed(1)}ft → No LTB`;}
+    else if(LbIn<=Lr){
+      MnX=Math.min(MpX-(MpX-0.7*Fy*Sx)*((LbIn-Lp)/(Lr-Lp)),MpX);
+      flexNote=`Inelastic LTB: Lp=${(Lp/12).toFixed(1)} < Lb=${Lb} ≤ Lr=${(Lr/12).toFixed(1)} ft`;
+    } else {
+      const Fcr=Math.PI**2*Es/(LbIn/rts)**2*Math.sqrt(1+0.078*sec.J/(Sx*ho)*(LbIn/rts)**2);
+      MnX=Math.min(Fcr*Sx,MpX);
+      flexNote=`Elastic LTB: Lb=${Lb}ft > Lr=${(Lr/12).toFixed(1)}ft`;
+    }
+    const Sy=sec.Iy/(sec.bf/2);
+    MpY=Math.min(Fy*sec.Zy,1.6*Fy*Sy);
+    MnY=MpY;
+  } else if(secType==='HSS_SQ'){
+    const Zx=sec.b**3/4-(sec.b-2*sec.t)**3/4;
+    MpX=Fy*Zx; MnX=MpX; MnY=MpX; MpY=MpX;
+    flexNote='No LTB for box section';
+  } else if(secType==='HSS_RECT'){
+    const bi=sec.b-2*sec.t, hi=sec.h-2*sec.t;
+    const Zx=sec.b*sec.h**2/4-bi*hi**2/4;
+    const Zy=sec.h*sec.b**2/4-hi*bi**2/4;
+    MpX=Fy*Zx; MpY=Fy*Zy; MnX=MpX; MnY=MpY;
+    flexNote='No LTB for box section';
+  } else { // HSS_RD
+    const ro=sec.OD/2, ri=ro-sec.t;
+    const Z=4/3*(ro**3-ri**3);
+    MpX=Fy*Z; MnX=MpX; MnY=MpX; MpY=MpX;
+    flexNote='No LTB for round HSS';
+  }
+
+  const McX=METHOD==='LRFD'?PHI_B*MnX:MnX/OMEGA_B;
+  const McY=METHOD==='LRFD'?PHI_B*MnY:MnY/OMEGA_B;
+  return {MnX,MnY,MpX,MpY,McX,McY,flexNote};
+}
+
+// ══════════════════════════════════════════════════════════
+// CHAPTER H — P-M Interaction
+// ══════════════════════════════════════════════════════════
+function calcPM(axial, flex, Mux, Muy){
+  const Pc=axial.cap, Pr=axial.demand;
+  const MrX=Mux*12, MrY=Muy*12;
+  const ratioP=Pc>0?Pr/Pc:999;
+  const mxR=flex.McX>0?MrX/flex.McX:0;
+  const myR=flex.McY>0?MrY/flex.McY:0;
+  let H1, eq;
+  if(ratioP>=0.2){
+    H1=ratioP+(8/9)*(mxR+myR);
+    eq='H1-1a  (Pr/Pc ≥ 0.2)';
+  } else {
+    H1=ratioP/2+(mxR+myR);
+    eq='H1-1b  (Pr/Pc < 0.2)';
+  }
+  return {Pc,Pr,McX:flex.McX,McY:flex.McY,MrX,MrY,
+    ratioP,mxR,myR,H1,eq,ok:H1<=1.0};
+}
+
+// ══════════════════════════════════════════════════════════
+// MAIN CALCULATE
+// ══════════════════════════════════════════════════════════
+function calculate(){
+  const secType=document.getElementById('secType').value;
+  const Fy=parseFloat(document.getElementById('Fy').value);
+  const L=parseFloat(document.getElementById('L').value);
+  const K=getK();
+  const demand=parseFloat(document.getElementById('demand').value);
+  const Mux=parseFloat(document.getElementById('Mux').value)||0;
+  const Muy=parseFloat(document.getElementById('Muy').value)||0;
+  const Lb=parseFloat(document.getElementById('Lb').value)||L;
+
+  if(MODE==='check'){
+    const secName=document.getElementById('secName').value;
+    const sec=DB[secType].find(s=>s.n===secName);
+    if(!sec)return;
+    RESULT=calcSection(sec,secType,Fy,L,K,demand);
+    RESULT.flex=calcFlexural(RESULT,Lb);
+    RESULT.pm=(Mux>0||Muy>0)?calcPM(RESULT,RESULT.flex,Mux,Muy):null;
+    RESULT.Mux=Mux; RESULT.Muy=Muy; RESULT.Lb=Lb;
+    ALL_RESULTS=[];
+    showResults();
+  } else {
+    ALL_RESULTS=DB[secType].map(s=>calcSection(s,secType,Fy,L,K,demand));
+    const adequate=ALL_RESULTS.filter(r=>r.ok).sort((a,b)=>a.Ag-b.Ag);
+    const inadequate=ALL_RESULTS.filter(r=>!r.ok).sort((a,b)=>a.Ag-b.Ag);
+    ALL_RESULTS=[...adequate,...inadequate];
+    RESULT=adequate[0]||ALL_RESULTS[0];
+    if(RESULT){RESULT.flex=calcFlexural(RESULT,Lb); RESULT.pm=null;
+      RESULT.Mux=0; RESULT.Muy=0; RESULT.Lb=Lb;}
+    showResults();
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// RENDER RESULTS
+// ══════════════════════════════════════════════════════════
+function showResults(){
+  if(!RESULT)return;
+  const r=RESULT;
+  document.getElementById('placeholder').style.display='none';
+  document.getElementById('resultsContent').style.display='';
+
+  const capLbl=METHOD==='LRFD'?'φcPn':'Pn/Ωc';
+  const demLbl=METHOD==='LRFD'?'Pu':'Pa';
+
+  // Title
+  document.getElementById('resultsTitle').textContent=
+    `${r.sec.n}  |  ${METHOD}  |  Fy=${r.Fy} ksi  |  L=${r.L}ft  |  K=${r.K.toFixed(2)}`;
+
+  // Metrics
+  const cap=r.cap.toFixed(1), dcr=r.DCR.toFixed(3);
+  const metrics=[
+    {v:r.sec.n,        l:'Section'},
+    {v:cap+' k',       l:capLbl},
+    {v:r.Pn.toFixed(1)+' k', l:'Pn (kips)'},
+    {v:dcr,            l:'DCR'},
+    {v:r.KLr.toFixed(1),l:'KL/r'},
+    {v:`${r.K.toFixed(2)}×${r.L}`,l:'K · L (ft)'},
+  ];
+  document.getElementById('metricsRow').innerHTML=
+    metrics.map(m=>`<div class="metric">
+      <div class="metric-val">${m.v}</div>
+      <div class="metric-lbl">${m.l}</div>
+    </div>`).join('');
+
+  // Status
+  const sb=document.getElementById('statusBanner');
+  const pmOk=r.pm?r.pm.ok:true;
+  const allOk=r.ok&&pmOk;
+  sb.className='status-banner '+(allOk?'status-ok':r.ok&&!pmOk?'status-warn':'status-ng');
+  let statusTxt=allOk?`✅  ${r.sec.n}  |  ${METHOD} PASSES  |  DCR=${dcr}  |  ${r.governs}`:
+    !r.ok?`❌  ${r.sec.n}  |  ${METHOD} FAILS  |  DCR=${dcr}  |  Need ${capLbl} ≥ ${r.demand} k`:
+    `⚠️  Axial OK but P-M fails  |  H1=${r.pm.H1.toFixed(4)}`;
+  if(r.warnKLr) statusTxt+=`  |  ⚠ KL/r=${r.KLr.toFixed(1)}>200`;
+  sb.textContent=statusTxt;
+
+  // DCR bar
+  const bar=document.getElementById('dcrBar');
+  const w=Math.min(r.DCR*100,100).toFixed(1);
+  bar.style.width=w+'%';
+  bar.style.background=r.DCR<=0.85?'#16A34A':r.DCR<=1.0?'#F59E0B':'#DC2626';
+
+  // Tab content
+  buildCalcTab(r);
+  buildChartTab(r);
+  buildPropsTab(r);
+  buildCandsTab();
+  buildPMTab(r);
+
+  // Candidates tab label
+  document.getElementById('candsTabBtn').textContent=
+    MODE==='design'?'📐 Design Candidates':'📐 All Sections';
+}
+
+function buildCalcTab(r){
+  const Fy=r.Fy, ratio=Fy/r.Fe;
+  const capLbl=METHOD==='LRFD'?'φcPn':'Pn/Ωc';
+  const demLbl=METHOD==='LRFD'?'Pu':'Pa';
+  const phiStr=METHOD==='LRFD'?'φc=0.90':'Ωc=1.67';
+  const cap=METHOD==='LRFD'?r.phiPn:r.PnOmega;
+
+  const steps=[
+    ['Section Properties (AISC E1)',
+      `Section: ${r.sec.n}\nAg = ${r.Ag.toFixed(3)} in²   r_min = ${r.rMin.toFixed(3)} in`],
+    ['Effective Length',
+      `K = ${r.K.toFixed(2)}   L = ${r.L.toFixed(2)} ft\nKL = ${r.KL.toFixed(2)} in   KL/r = ${r.KLr.toFixed(2)}`],
+    ['Local Buckling (E7)', r.lbNote],
+    ['Elastic Critical Stress Fe (Eq. E3-4)',
+      `Fe = π²·E/(KL/r)²\n   = π²×${Es}/${r.KLr.toFixed(2)}²\n   = ${r.Fe.toFixed(2)} ksi`],
+    [ratio<=2.25?'Critical Stress Fcr — Inelastic (Eq. E3-2)':'Critical Stress Fcr — Elastic (Eq. E3-3)',
+      ratio<=2.25?
+      `Fy/Fe = ${Fy}/${r.Fe.toFixed(2)} = ${ratio.toFixed(3)} ≤ 2.25\nFcr = 0.658^(Fy/Fe)·Fy = 0.658^${ratio.toFixed(3)}×${Fy} = ${r.Fcr.toFixed(2)} ksi`:
+      `Fy/Fe = ${ratio.toFixed(3)} > 2.25\nFcr = 0.877·Fe = 0.877×${r.Fe.toFixed(2)} = ${r.Fcr.toFixed(2)} ksi`],
+    ['Nominal Strength Pn (Eq. E3-1)',
+      `Pn = Fcr×Ae = ${r.Fcr.toFixed(2)}×${r.Ae.toFixed(3)} = ${r.Pn.toFixed(2)} kips`],
+    [`Design Check (${phiStr})`,
+      `${capLbl} = ${cap.toFixed(2)} kips\n${demLbl} = ${r.demand.toFixed(2)} kips\nDCR = ${r.DCR.toFixed(4)}`+
+      (r.ok?'  ✓  OK':'  ✗  NG')],
+  ];
+
+  document.getElementById('calcTab').innerHTML=
+    steps.map((s,i)=>`<div class="eq-step">
+      <div class="eq-label">Step ${i+1} — ${s[0]}</div>
+      <div class="eq-body">${s[1]}</div>
+    </div>`).join('');
+}
+
+function buildChartTab(r){
+  // Chart 1: φPn vs KL
+  const ctx1=document.getElementById('capacityChart').getContext('2d');
+  ctx1.clearRect(0,0,ctx1.canvas.width,ctx1.canvas.height);
+  const W=ctx1.canvas.width=ctx1.canvas.offsetWidth||280;
+  const H=ctx1.canvas.height=220;
+  const pad={l:55,r:20,t:20,b:40};
+  const cW=W-pad.l-pad.r, cH=H-pad.t-pad.b;
+
+  const KLpts=[],capPts=[];
+  for(let kl=12;kl<=480;kl+=12){
+    const L_tmp=kl/(r.K*12);
+    const tmp=calcSection(r.sec,r.secType,r.Fy,L_tmp,r.K,r.demand);
+    KLpts.push(kl/12); capPts.push(METHOD==='LRFD'?tmp.phiPn:tmp.PnOmega);
+  }
+  const maxX=Math.max(...KLpts), maxY=Math.max(...capPts)*1.05;
+  const px=(x)=>pad.l+x/maxX*cW;
+  const py=(y)=>pad.t+cH-y/maxY*cH;
+
+  ctx1.fillStyle='#fff'; ctx1.fillRect(0,0,W,H);
+  ctx1.strokeStyle='#f1f5f9'; ctx1.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=pad.t+i*cH/5;
+    ctx1.beginPath();ctx1.moveTo(pad.l,y);ctx1.lineTo(W-pad.r,y);ctx1.stroke();}
+  ctx1.strokeStyle='#F59E0B'; ctx1.setLineDash([5,4]); ctx1.lineWidth=1.5;
+  ctx1.beginPath();ctx1.moveTo(pad.l,py(r.demand));ctx1.lineTo(W-pad.r,py(r.demand));ctx1.stroke();
+  ctx1.fillStyle='#F59E0B'; ctx1.font='9px sans-serif';
+  ctx1.fillText(`${METHOD==='LRFD'?'Pu':'Pa'}=${r.demand}k`,W-pad.r-42,py(r.demand)-3);
+  ctx1.setLineDash([]);
+  ctx1.strokeStyle='#1E4080'; ctx1.lineWidth=2;
+  ctx1.beginPath();
+  KLpts.forEach((x,i)=>{i===0?ctx1.moveTo(px(x),py(capPts[i])):ctx1.lineTo(px(x),py(capPts[i]));});
+  ctx1.stroke();
+  const curX=r.KL/12, curY=r.cap;
+  ctx1.fillStyle='#DC2626';
+  ctx1.beginPath();ctx1.arc(px(curX),py(curY),5,0,Math.PI*2);ctx1.fill();
+  ctx1.fillStyle='#475569'; ctx1.font='10px sans-serif';
+  ctx1.fillText(`KL(ft)`,W/2-18,H-4);
+  ctx1.save();ctx1.translate(12,H/2+20);ctx1.rotate(-Math.PI/2);
+  ctx1.fillText(`${METHOD==='LRFD'?'φcPn':'Pn/Ωc'} (k)`,0,0);ctx1.restore();
+  ctx1.fillStyle='#1E293B'; ctx1.font='bold 10px sans-serif';
+  ctx1.fillText(`${METHOD==='LRFD'?'φcPn':'Pn/Ωc'} vs KL`,pad.l,14);
+  ctx1.fillStyle='#94a3b8'; ctx1.font='9px sans-serif';
+  [0,maxX/4,maxX/2,3*maxX/4,maxX].forEach(v=>ctx1.fillText(v.toFixed(0),px(v)-6,H-pad.b+13));
+  [0,maxY/4,maxY/2,3*maxY/4,maxY].forEach(v=>ctx1.fillText(v.toFixed(0),2,py(v)+3));
+
+  // Chart 2: DCR Gauge
+  drawDCRGauge(r.DCR);
+
+  // Chart 3: Fcr column curve
+  const ctx2=document.getElementById('columnCurve').getContext('2d');
+  const W2=ctx2.canvas.width=ctx2.canvas.offsetWidth||560;
+  const H2=ctx2.canvas.height=220;
+  ctx2.clearRect(0,0,W2,H2);
+  ctx2.fillStyle='#fff'; ctx2.fillRect(0,0,W2,H2);
+  const klrPts=[],fcrPts=[];
+  for(let kl=1;kl<=200;kl+=2){
+    const fe=Math.PI**2*Es/kl**2;
+    const rat=r.Fy/fe;
+    fcrPts.push(rat<=2.25?(0.658**rat)*r.Fy:0.877*fe);
+    klrPts.push(kl);
+  }
+  const mxKlr=200, mxFcr=r.Fy*1.05;
+  const px2=(x)=>pad.l+x/mxKlr*(W2-pad.l-pad.r);
+  const py2=(y)=>pad.t+(H2-pad.t-pad.b)-y/mxFcr*(H2-pad.t-pad.b);
+  ctx2.strokeStyle='#f1f5f9'; ctx2.lineWidth=1;
+  for(let i=0;i<=5;i++){const y=pad.t+i*(H2-pad.t-pad.b)/5;
+    ctx2.beginPath();ctx2.moveTo(pad.l,y);ctx2.lineTo(W2-pad.r,y);ctx2.stroke();}
+  ctx2.strokeStyle='#1E4080'; ctx2.lineWidth=2.5;
+  ctx2.beginPath();
+  klrPts.forEach((x,i)=>{i===0?ctx2.moveTo(px2(x),py2(fcrPts[i])):ctx2.lineTo(px2(x),py2(fcrPts[i]));});
+  ctx2.stroke();
+  ctx2.strokeStyle='#DC2626'; ctx2.setLineDash([4,3]); ctx2.lineWidth=1.5;
+  ctx2.beginPath();ctx2.moveTo(px2(r.KLr),pad.t);ctx2.lineTo(px2(r.KLr),H2-pad.b);ctx2.stroke();
+  ctx2.setLineDash([]);
+  ctx2.strokeStyle='#94a3b8'; ctx2.setLineDash([3,3]); ctx2.lineWidth=1;
+  ctx2.beginPath();ctx2.moveTo(pad.l,py2(r.Fy));ctx2.lineTo(W2-pad.r,py2(r.Fy));ctx2.stroke();
+  ctx2.setLineDash([]);
+  ctx2.fillStyle='#94a3b8'; ctx2.font='9px sans-serif';
+  ctx2.fillText(`Fy=${r.Fy}ksi`,pad.l+2,py2(r.Fy)-3);
+  ctx2.fillStyle='#DC2626';ctx2.font='9px sans-serif';
+  ctx2.fillText(`KL/r=${r.KLr.toFixed(1)}`,px2(r.KLr)+3,pad.t+13);
+  ctx2.fillStyle='#F59E0B';
+  ctx2.beginPath();ctx2.arc(px2(r.KLr),py2(r.Fcr),5,0,Math.PI*2);ctx2.fill();
+  ctx2.fillStyle='#475569'; ctx2.font='10px sans-serif';
+  ctx2.fillText('KL/r',W2/2-15,H2-4);
+  ctx2.save();ctx2.translate(12,H2/2+10);ctx2.rotate(-Math.PI/2);
+  ctx2.fillText('Fcr (ksi)',0,0);ctx2.restore();
+  ctx2.fillStyle='#1E293B'; ctx2.font='bold 10px sans-serif';
+  ctx2.fillText(`Column Curve — Fcr vs KL/r (Fy=${r.Fy} ksi)`,pad.l,14);
+  ctx2.fillStyle='#94a3b8'; ctx2.font='9px sans-serif';
+  [0,50,100,150,200].forEach(v=>ctx2.fillText(v,px2(v)-6,H2-pad.b+13));
+  [0,r.Fy/4,r.Fy/2,3*r.Fy/4,r.Fy].forEach(v=>ctx2.fillText(v.toFixed(0),2,py2(v)+3));
+}
+
+// ── DCR Gauge chart ────────────────────────────────────────
+function drawDCRGauge(dcr){
+  const cv=document.getElementById('dcrGauge');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const W=cv.width=cv.offsetWidth||280;
+  const H=cv.height=220;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+
+  const cx=W/2, cy=H*0.62, R=Math.min(W,H)*0.40;
+
+  // Title
+  ctx.fillStyle='#1E293B'; ctx.font='bold 10px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('DCR — Demand / Capacity Ratio',cx,16);
+
+  // Draw gauge arc zones (180° arc from left to right)
+  const startA=Math.PI, endA=2*Math.PI;
+  const zones=[
+    {from:0,   to:0.85, color:'#DCFCE7'},  // green safe
+    {from:0.85,to:1.00, color:'#FEF9C3'},  // amber caution
+    {from:1.00,to:1.50, color:'#FEE2E2'},  // red danger
+  ];
+  const maxDCR=1.5;
+  zones.forEach(z=>{
+    const a1=Math.PI+z.from/maxDCR*Math.PI;
+    const a2=Math.PI+z.to/maxDCR*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R,a1,a2);
+    ctx.closePath();
+    ctx.fillStyle=z.color;
+    ctx.fill();
+  });
+
+  // Gauge ring
+  ctx.beginPath();
+  ctx.arc(cx,cy,R,Math.PI,2*Math.PI);
+  ctx.strokeStyle='#E2E8F0'; ctx.lineWidth=2;
+  ctx.stroke();
+
+  // Inner circle (white)
+  ctx.beginPath();
+  ctx.arc(cx,cy,R*0.55,0,2*Math.PI);
+  ctx.fillStyle='#fff'; ctx.fill();
+
+  // Tick marks and labels
+  ctx.fillStyle='#64748B'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5].forEach(v=>{
+    const angle=Math.PI+v/maxDCR*Math.PI;
+    const tx=cx+Math.cos(angle)*(R*0.88);
+    const ty=cy+Math.sin(angle)*(R*0.88);
+    const lx=cx+Math.cos(angle)*(R*1.05);
+    const ly=cy+Math.sin(angle)*(R*1.05);
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(angle)*R*0.78, cy+Math.sin(angle)*R*0.78);
+    ctx.lineTo(cx+Math.cos(angle)*R*0.95, cy+Math.sin(angle)*R*0.95);
+    ctx.strokeStyle='#94a3b8'; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillText(v.toFixed(v===0?0:2),lx,ly+3);
+  });
+
+  // Needle
+  const clampedDCR=Math.min(dcr,maxDCR);
+  const needleAngle=Math.PI+clampedDCR/maxDCR*Math.PI;
+  const nx=cx+Math.cos(needleAngle)*R*0.75;
+  const ny=cy+Math.sin(needleAngle)*R*0.75;
+  const needleColor=dcr<=0.85?'#16A34A':dcr<=1.0?'#F59E0B':'#DC2626';
+  ctx.beginPath();
+  ctx.moveTo(cx,cy);
+  ctx.lineTo(nx,ny);
+  ctx.strokeStyle=needleColor; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.stroke();
+  // Needle hub
+  ctx.beginPath();
+  ctx.arc(cx,cy,8,0,2*Math.PI);
+  ctx.fillStyle=needleColor; ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+
+  // DCR value in center
+  ctx.textAlign='center';
+  ctx.fillStyle=needleColor;
+  ctx.font=`bold ${Math.min(R*0.28,28).toFixed(0)}px sans-serif`;
+  ctx.fillText(dcr.toFixed(3),cx,cy+R*0.32);
+  ctx.fillStyle='#64748B'; ctx.font='10px sans-serif';
+  ctx.fillText('DCR',cx,cy+R*0.48);
+
+  // Status text
+  const status=dcr<=1.0?'✓  OK':'✗  NG';
+  ctx.fillStyle=needleColor;
+  ctx.font='bold 13px sans-serif';
+  ctx.fillText(status,cx,cy+R*0.68);
+
+  // Zone labels
+  ctx.font='8px sans-serif';
+  ctx.fillStyle='#16A34A'; ctx.fillText('SAFE',cx-R*0.65,cy+12);
+  ctx.fillStyle='#854D0E'; ctx.fillText('CAUTION',cx,cy+16);
+  ctx.fillStyle='#DC2626'; ctx.fillText('NG',cx+R*0.72,cy+12);
+  ctx.textAlign='left';
+}
+
+// ── Export Report ──────────────────────────────────────────
+function exportReport(){
+  if(!RESULT){alert('Please run Calculate first.');return;}
+  const r=RESULT;
+  const capLbl=METHOD==='LRFD'?'φcPn':'Pn/Ωc';
+  const demLbl=METHOD==='LRFD'?'Pu':'Pa';
+  const cap=METHOD==='LRFD'?r.phiPn:r.PnOmega;
+  const phiStr=METHOD==='LRFD'?'φc = 0.90':'Ωc = 1.67';
+  const proj=document.getElementById('projectName').value||'Steel Column Design Project';
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const line='═'.repeat(55);
+  const dash='─'.repeat(55);
+
+  let txt=`${line}
+  STEEL COLUMN DESIGN REPORT
+  AISC 360-22 Chapter E${r.flex?' / F / H':''}
+${line}
+  Project:  ${proj}
+  Date:     ${dateStr}
+  Method:   ${METHOD}  (${phiStr})
+${dash}
+  SECTION & MATERIAL
+${dash}
+  Section:       ${r.sec.n}
+  Section Type:  ${r.secType.replace('_',' ')}
+  Steel Fy:      ${r.Fy} ksi
+  Gross Area Ag: ${r.Ag.toFixed(3)} in²
+  r_min:         ${r.rMin.toFixed(3)} in
+${dash}
+  COLUMN GEOMETRY
+${dash}
+  Height L:      ${r.L.toFixed(2)} ft
+  Bottom:        ${document.getElementById('bcBot').value.toUpperCase()}
+  Top:           ${document.getElementById('bcTop').value.toUpperCase()}
+  K factor:      ${r.K.toFixed(2)}
+  KL:            ${r.KL.toFixed(2)} in
+  KL/r:          ${r.KLr.toFixed(2)}${r.warnKLr?'  ⚠ > 200':''}
+${dash}
+  LOCAL BUCKLING CHECK (AISC E7)
+${dash}
+  ${r.lbNote}
+${dash}
+  FLEXURAL BUCKLING (AISC E3)
+${dash}
+  Fe  = π²·E/(KL/r)²  =  ${r.Fe.toFixed(2)} ksi
+  Fy/Fe = ${r.Fy}/${r.Fe.toFixed(2)} = ${(r.Fy/r.Fe).toFixed(3)}
+  Governs: ${r.governs}
+  Fcr =  ${r.Fcr.toFixed(2)} ksi
+${dash}
+  NOMINAL & DESIGN STRENGTH
+${dash}
+  Pn    =  Fcr × Ae  =  ${r.Pn.toFixed(2)} kips
+  ${capLbl.padEnd(6)} =  ${cap.toFixed(2)} kips
+  ${demLbl.padEnd(6)} =  ${r.demand.toFixed(2)} kips
+  DCR   =  ${r.DCR.toFixed(4)}
+${dash}`;
+
+  if(r.flex&&r.pm){
+    const f=r.flex, pm=r.pm;
+    const capM=METHOD==='LRFD'?'φbMnx':'Mnx/Ωb';
+    const demM=METHOD==='LRFD'?'Mux':'Max';
+    txt+=`
+  P-M INTERACTION (AISC Chapter H)
+${dash}
+  ${capM}  =  ${(f.McX/12).toFixed(2)} kip-ft
+  ${demM}   =  ${(pm.MrX/12).toFixed(2)} kip-ft
+  Pr/Pc  =  ${pm.ratioP.toFixed(4)}
+  ${pm.eq}
+  H1     =  ${pm.H1.toFixed(4)}
+  P-M STATUS:  ${pm.ok?'OK  ✓  OK':'NG  ✗  NG'}
+${dash}`;
+  }
+
+  txt+=`
+  FINAL STATUS
+${dash}
+  ${r.ok?'OK  ✓  Section is adequate':'NG  ✗  Section is overstressed'}
+${line}
+  STEP-BY-STEP CALCULATIONS
+${line}
+`;
+  const Fy=r.Fy, ratio=Fy/r.Fe;
+  const steps=[
+    ['Section Properties','Ag='+r.Ag.toFixed(3)+' in²   r_min='+r.rMin.toFixed(3)+' in'],
+    ['Effective Length','KL='+r.KL.toFixed(2)+' in   KL/r='+r.KLr.toFixed(2)],
+    ['Local Buckling E7',r.lbNote],
+    ['Fe (Eq. E3-4)','Fe = π²×'+Es+'/'+r.KLr.toFixed(2)+'² = '+r.Fe.toFixed(2)+' ksi'],
+    [ratio<=2.25?'Fcr (Eq. E3-2 Inelastic)':'Fcr (Eq. E3-3 Elastic)',
+      ratio<=2.25?
+      'Fy/Fe='+ratio.toFixed(3)+'≤2.25 → Fcr=0.658^'+ratio.toFixed(3)+'×'+Fy+'='+r.Fcr.toFixed(2)+' ksi':
+      'Fy/Fe='+ratio.toFixed(3)+'>2.25 → Fcr=0.877×'+r.Fe.toFixed(2)+'='+r.Fcr.toFixed(2)+' ksi'],
+    ['Pn (Eq. E3-1)','Pn = Fcr×Ae = '+r.Fcr.toFixed(2)+'×'+r.Ae.toFixed(3)+' = '+r.Pn.toFixed(2)+' kips'],
+    ['Design Check',''+capLbl+'='+cap.toFixed(2)+' k   '+demLbl+'='+r.demand+' k   DCR='+r.DCR.toFixed(4)+(r.ok?'  OK':'  NG')],
+  ];
+  steps.forEach((s,i)=>{txt+=`\n  [Step ${i+1} — ${s[0]}]\n    ${s[1]}\n`;});
+
+  if(MODE==='design'&&ALL_RESULTS.length){
+    txt+=`\n${line}\n  ALL SECTIONS — ${r.secType} (sorted lightest first)\n${line}\n`;
+    txt+=`  ${'Section'.padEnd(22)} ${capLbl.padEnd(8)}  ${'DCR'.padEnd(7)}  ${'KL/r'.padEnd(6)}  OK?\n`;
+    txt+=`  ${'-'.repeat(52)}\n`;
+    ALL_RESULTS.forEach(d=>{
+      const cv=METHOD==='LRFD'?d.phiPn:d.PnOmega;
+      const rec=d.sec.n===r.sec.n?' ← RECOMMENDED':'';
+      txt+=`  ${d.sec.n.padEnd(22)} ${cv.toFixed(1).padEnd(8)}  ${d.DCR.toFixed(3).padEnd(7)}  ${d.KLr.toFixed(1).padEnd(6)}  ${d.ok?'OK':'NG'}${rec}\n`;
+    });
+  }
+
+  txt+=`\n${line}\n  AISC 360-22 · Steel Column Design Tool v1.0\n  For preliminary design only.\n  Engineer of record responsible for final design.\n${line}\n`;
+
+  // Download
+  const blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const safeName=r.sec.n.replace(/[/\\]/g,'-').replace(/\s+/g,'_');
+  a.href=url;
+  a.download=`SteelColumn_${safeName}_${METHOD}_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function buildPropsTab(r){
+  const s=r.sec, t=r.secType;
+  let rows1=`<tr><td>Section</td><td class="prop-val">${s.n}</td></tr>
+    <tr><td>Ag (in²)</td><td class="prop-val">${r.Ag.toFixed(3)}</td></tr>`;
+  if(t==='W'){
+    rows1+=`<tr><td>d (in)</td><td class="prop-val">${s.d}</td></tr>
+      <tr><td>bf (in)</td><td class="prop-val">${s.bf}</td></tr>
+      <tr><td>tf (in)</td><td class="prop-val">${s.tf}</td></tr>
+      <tr><td>tw (in)</td><td class="prop-val">${s.tw}</td></tr>
+      <tr><td>Ix (in⁴)</td><td class="prop-val">${s.Ix}</td></tr>
+      <tr><td>Iy (in⁴) ← governs</td><td class="prop-val">${s.Iy}</td></tr>
+      <tr><td>rx (in)</td><td class="prop-val">${s.rx}</td></tr>
+      <tr><td>ry (in) ← governs</td><td class="prop-val">${s.ry}</td></tr>
+      <tr><td>Weight (plf)</td><td class="prop-val">${s.wt}</td></tr>`;
+  } else if(t==='HSS_SQ'){
+    rows1+=`<tr><td>b (in)</td><td class="prop-val">${s.b}</td></tr>
+      <tr><td>t design (in)</td><td class="prop-val">${s.t}</td></tr>
+      <tr><td>I (in⁴)</td><td class="prop-val">${s.I}</td></tr>
+      <tr><td>r (in)</td><td class="prop-val">${s.r}</td></tr>
+      <tr><td>Weight (plf)</td><td class="prop-val">${s.wt}</td></tr>`;
+  } else if(t==='HSS_RECT'){
+    rows1+=`<tr><td>b long (in)</td><td class="prop-val">${s.b}</td></tr>
+      <tr><td>h short (in)</td><td class="prop-val">${s.h}</td></tr>
+      <tr><td>t design (in)</td><td class="prop-val">${s.t}</td></tr>
+      <tr><td>Ix (in⁴)</td><td class="prop-val">${s.Ix}</td></tr>
+      <tr><td>Iy (in⁴) ← governs</td><td class="prop-val">${s.Iy}</td></tr>
+      <tr><td>rx (in)</td><td class="prop-val">${s.rx}</td></tr>
+      <tr><td>ry (in) ← governs</td><td class="prop-val">${s.ry}</td></tr>
+      <tr><td>Weight (plf)</td><td class="prop-val">${s.wt}</td></tr>`;
+  } else {
+    rows1+=`<tr><td>OD (in)</td><td class="prop-val">${s.OD}</td></tr>
+      <tr><td>t design (in)</td><td class="prop-val">${s.t}</td></tr>
+      <tr><td>I (in⁴)</td><td class="prop-val">${s.I}</td></tr>
+      <tr><td>r (in)</td><td class="prop-val">${s.r}</td></tr>
+      <tr><td>Weight (plf)</td><td class="prop-val">${s.wt}</td></tr>`;
+  }
+  const rows2=`
+    <tr><td>r_min (in)</td><td class="prop-val">${r.rMin.toFixed(3)}</td></tr>
+    <tr><td>K</td><td class="prop-val">${r.K.toFixed(2)}</td></tr>
+    <tr><td>KL (in)</td><td class="prop-val">${r.KL.toFixed(2)}</td></tr>
+    <tr><td>KL/r</td><td class="prop-val">${r.KLr.toFixed(2)}</td></tr>
+    <tr><td>Fe (ksi)</td><td class="prop-val">${r.Fe.toFixed(2)}</td></tr>
+    <tr><td>Fy/Fe</td><td class="prop-val">${(r.Fy/r.Fe).toFixed(3)}</td></tr>
+    <tr><td>Governs</td><td class="prop-val">${r.governs}</td></tr>
+    <tr><td>Fcr (ksi)</td><td class="prop-val">${r.Fcr.toFixed(2)}</td></tr>
+    <tr><td>Ae (in²)</td><td class="prop-val">${r.Ae.toFixed(3)}</td></tr>
+    <tr><td>Pn (kips)</td><td class="prop-val">${r.Pn.toFixed(2)}</td></tr>
+    <tr><td>${METHOD==='LRFD'?'φc':'Ωc'}</td><td class="prop-val">${METHOD==='LRFD'?'0.90':'1.67'}</td></tr>
+    <tr><td>${METHOD==='LRFD'?'φcPn':'Pn/Ωc'} (kips)</td><td class="prop-val">${r.cap.toFixed(2)}</td></tr>
+    <tr><td>Demand (kips)</td><td class="prop-val">${r.demand.toFixed(2)}</td></tr>
+    <tr><td>DCR</td><td class="prop-val">${r.DCR.toFixed(4)}</td></tr>
+    <tr><td>Local Buckling</td><td class="prop-val">${r.compact?'Compact ✓':'Slender ⚠'}</td></tr>`;
+
+  document.getElementById('propsTab').innerHTML=`
+    <div class="props-grid">
+      <div><h3 style="margin-bottom:8px;font-size:.85rem;color:var(--navy)">Steel Section</h3>
+        <table class="prop-table"><thead><tr><th>Property</th><th>Value</th></tr></thead>
+        <tbody>${rows1}</tbody></table></div>
+      <div><h3 style="margin-bottom:8px;font-size:.85rem;color:var(--navy)">Buckling Parameters</h3>
+        <table class="prop-table"><thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+        <tbody>${rows2}</tbody></table></div>
+    </div>`;
+}
+
+function buildCandsTab(){
+  const capLbl=METHOD==='LRFD'?'φcPn':'Pn/Ωc';
+  const demLbl=METHOD==='LRFD'?'Pu':'Pa';
+  if(!ALL_RESULTS.length){
+    // Capacity check mode: show all sections
+    const secType=document.getElementById('secType').value;
+    const Fy=parseFloat(document.getElementById('Fy').value);
+    const L=parseFloat(document.getElementById('L').value);
+    const K=getK();
+    const demand=parseFloat(document.getElementById('demand').value);
+    ALL_RESULTS=DB[secType].map(s=>calcSection(s,secType,Fy,L,K,demand));
+  }
+  const rows=ALL_RESULTS.map((r,i)=>{
+    const cap=METHOD==='LRFD'?r.phiPn:r.PnOmega;
+    const dcr=r.DCR.toFixed(3);
+    const dcrCls=r.DCR<=0.85?'dcr-ok':r.DCR<=1.0?'dcr-warn':'dcr-ng';
+    const isRec=MODE==='design'&&i===0&&r.ok;
+    return `<tr class="${isRec?'rec-row':''}">
+      <td style="text-align:left">${r.sec.n}${isRec?' ✅':''}</td>
+      <td>${r.Ag.toFixed(2)}</td>
+      <td>${r.KLr.toFixed(1)}</td>
+      <td>${r.Fe.toFixed(1)}</td>
+      <td>${r.Fcr.toFixed(2)}</td>
+      <td>${r.Pn.toFixed(1)}</td>
+      <td>${cap.toFixed(1)}</td>
+      <td class="${dcrCls}">${dcr}</td>
+      <td>${r.compact?'✓':'⚠'}</td>
+      <td>${r.ok?'✅':'❌'}</td>
+    </tr>`;
+  }).join('');
+
+  const rec=MODE==='design'&&ALL_RESULTS[0]&&ALL_RESULTS[0].ok?
+    `<div style="background:#DCFCE7;border-radius:6px;padding:8px 12px;
+      margin-bottom:10px;font-size:.82rem;font-weight:600;color:var(--green)">
+      ✅ Recommended: <strong>${ALL_RESULTS[0].sec.n}</strong>  |  
+      ${capLbl} = ${(METHOD==='LRFD'?ALL_RESULTS[0].phiPn:ALL_RESULTS[0].PnOmega).toFixed(1)} kips  |  
+      DCR = ${ALL_RESULTS[0].DCR.toFixed(3)}  |  
+      KL/r = ${ALL_RESULTS[0].KLr.toFixed(1)}
+    </div>`:'';
+
+  document.getElementById('candsTab').innerHTML=`${rec}
+    <div style="overflow-x:auto">
+    <table class="cand-table">
+      <thead><tr>
+        <th style="text-align:left">Section</th>
+        <th>Ag<br>(in²)</th><th>KL/r</th>
+        <th>Fe<br>(ksi)</th><th>Fcr<br>(ksi)</th>
+        <th>Pn<br>(kips)</th><th>${capLbl}<br>(kips)</th>
+        <th>DCR</th><th>Compact</th><th>OK?</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function buildPMTab(r){
+  const Mux=r.Mux||0, Muy=r.Muy||0;
+  const capM=METHOD==='LRFD'?'φbMnx':'Mnx/Ωb';
+  const demM=METHOD==='LRFD'?'Mux':'Max';
+  const f=r.flex;
+
+  if(!f){document.getElementById('pmTab').innerHTML=
+    '<p style="color:var(--muted);padding:20px">Run Calculate to see P-M results.</p>'; return;}
+
+  const pm=r.pm;
+  const summaryHtml=`
+    <div class="pm-summary">
+      <div class="pm-metric"><div class="v">${r.DCR.toFixed(3)}</div><div class="l">Pr/Pc</div></div>
+      <div class="pm-metric"><div class="v">${(f.McX/12).toFixed(1)}</div><div class="l">${capM} (k-ft)</div></div>
+      <div class="pm-metric"><div class="v">${(f.McY/12).toFixed(1)}</div><div class="l">${METHOD==='LRFD'?'φbMny':'Mny/Ωb'} (k-ft)</div></div>
+      <div class="pm-metric"><div class="v">${pm?pm.H1.toFixed(4):'—'}</div><div class="l">H1 Value</div></div>
+    </div>`;
+
+  const pmStatus=pm?`<div style="padding:8px 0;font-weight:600;font-size:.85rem;color:${pm.ok?'var(--green)':'var(--red)'}">
+    ${pm.ok?'✅':'❌'} P-M Check ${pm.ok?'PASSES':'FAILS'}  |  ${pm.eq}  |  H1 = ${pm.H1.toFixed(4)}</div>`
+    :'<div style="padding:8px 0;color:var(--muted);font-size:.82rem">ℹ️ Enter Mux or Muy to run P-M interaction check (Chapter H)</div>';
+
+  // P-M canvas
+  const canvasHtml=`<canvas id="pmCanvas" height="320" style="margin:12px 0"></canvas>`;
+
+  // Chapter F equations
+  const flexEqs=`<div style="margin-top:12px">
+    <div style="font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;
+      letter-spacing:.06em;margin-bottom:6px">Chapter F — Flexural Strength</div>
+    <div class="eq-step">
+      <div class="eq-label">F1 — Mn Strong Axis</div>
+      <div class="eq-body">Mp_x = Fy×Zx (or Z for HSS)
+Mn_x = ${f.MnX.toFixed(2)} kip-in = ${(f.MnX/12).toFixed(2)} kip-ft
+${capM} = ${(f.McX/12).toFixed(2)} kip-ft
+${f.flexNote}</div>
+    </div>
+    ${pm?`<div class="eq-step">
+      <div class="eq-label">H1 — Interaction Check (${pm.eq})</div>
+      <div class="eq-body">${pm.ratioP>=0.2?
+        `Pr/Pc + (8/9)(Mrx/Mcx + Mry/Mcy) ≤ 1.0
+${pm.ratioP.toFixed(4)} + (8/9)(${pm.mxR.toFixed(4)}+${pm.myR.toFixed(4)})
+= ${pm.ratioP.toFixed(4)} + ${((8/9)*(pm.mxR+pm.myR)).toFixed(4)}
+= ${pm.H1.toFixed(4)} ${pm.ok?'≤ 1.0  ✓  OK':'> 1.0  ✗  NG'}`:
+        `Pr/(2Pc) + (Mrx/Mcx + Mry/Mcy) ≤ 1.0
+${pm.ratioP.toFixed(4)}/2 + (${pm.mxR.toFixed(4)}+${pm.myR.toFixed(4)})
+= ${(pm.ratioP/2).toFixed(4)} + ${(pm.mxR+pm.myR).toFixed(4)}
+= ${pm.H1.toFixed(4)} ${pm.ok?'≤ 1.0  ✓  OK':'> 1.0  ✗  NG'}`}</div>
+    </div>`:''}
+  </div>`;
+
+  document.getElementById('pmTab').innerHTML=summaryHtml+pmStatus+canvasHtml+flexEqs;
+
+  // Draw P-M diagram
+  setTimeout(()=>{
+    const cv=document.getElementById('pmCanvas');
+    if(!cv)return;
+    const ctx=cv.getContext('2d');
+    const W=cv.width=cv.offsetWidth||400;
+    const H2=cv.height=320;
+    const pad2={l:55,r:20,t:30,b:50};
+    const cW2=W-pad2.l-pad2.r, cH2=H2-pad2.t-pad2.b;
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H2);
+
+    const px=(x)=>pad2.l+x*cW2;
+    const py=(y)=>pad2.t+(1-y)*cH2;
+
+    // Grid
+    ctx.strokeStyle='#f1f5f9'; ctx.lineWidth=1;
+    [0,0.25,0.5,0.75,1.0,1.1].forEach(v=>{
+      ctx.beginPath();ctx.moveTo(pad2.l,py(v));ctx.lineTo(W-pad2.r,py(v));ctx.stroke();
+      ctx.beginPath();ctx.moveTo(px(v),pad2.t);ctx.lineTo(px(v),H2-pad2.b);ctx.stroke();
+    });
+
+    // Safe zone
+    ctx.fillStyle='rgba(214,228,247,0.3)';
+    ctx.beginPath();ctx.moveTo(px(0),py(1));ctx.lineTo(px(0.9),py(0));
+    ctx.lineTo(px(0),py(0));ctx.closePath();ctx.fill();
+
+    // H1 boundary curve
+    ctx.strokeStyle='#1E4080'; ctx.lineWidth=2.5;
+    ctx.beginPath();
+    for(let i=0;i<=100;i++){
+      const p=i/100;
+      const m=p>=0.2?(1-p)*9/8:1-p/2;
+      i===0?ctx.moveTo(px(Math.max(m,0)),py(p)):ctx.lineTo(px(Math.max(m,0)),py(p));
+    }
+    ctx.stroke();
+
+    // Pr/Pc = 0.2 line
+    ctx.strokeStyle='#CBD5E1'; ctx.setLineDash([3,3]); ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(pad2.l,py(0.2));ctx.lineTo(W-pad2.r,py(0.2));ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#94a3b8'; ctx.font='9px sans-serif';
+    ctx.fillText('Pr/Pc=0.2',W-pad2.r-52,py(0.2)-4);
+
+    // Load point
+    const Pratio=pm?pm.ratioP:r.DCR;
+    const Mratio=pm?pm.mxR:0;
+    const ptColor=(pm&&pm.ok)||(!pm&&r.ok)?'#16A34A':'#DC2626';
+    ctx.fillStyle=ptColor;
+    ctx.beginPath();ctx.arc(px(Mratio),py(Pratio),7,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(px(Mratio),py(Pratio),7,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=ptColor; ctx.font='10px sans-serif';
+    ctx.fillText(`(${Mratio.toFixed(3)}, ${Pratio.toFixed(3)})`,
+      px(Mratio)+10,py(Pratio)+4);
+
+    // Axes
+    ctx.fillStyle='#475569'; ctx.font='11px sans-serif';
+    ctx.fillText('Mrx/Mcx (moment ratio)',W/2-60,H2-8);
+    ctx.save();ctx.translate(12,H2/2);ctx.rotate(-Math.PI/2);
+    ctx.fillText('Pr/Pc (axial ratio)',0,0);ctx.restore();
+    [0,0.25,0.5,0.75,1.0].forEach(v=>{
+      ctx.fillStyle='#94a3b8'; ctx.font='9px sans-serif';
+      ctx.fillText(v.toFixed(2),pad2.l+v*cW2-8,H2-pad2.b+14);
+      ctx.fillText(v.toFixed(2),pad2.l-32,py(v)+4);
+    });
+    ctx.fillStyle='#1E293B'; ctx.font='bold 11px sans-serif';
+    ctx.fillText('P-M Interaction Diagram (AISC H1-1)',pad2.l,18);
+  },100);
+}
+
+function showTab(id,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  if(id==='chartTab'&&RESULT)buildChartTab(RESULT);
+}
+
+function printReport(){
+  // Show calc tab first
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('calcTab').classList.add('active');
+  document.querySelector('.tab').classList.add('active');
+  setTimeout(()=>window.print(),200);
+}
+
+// Init
+window.addEventListener('load',init);
+window.addEventListener('resize',()=>{if(RESULT)buildChartTab(RESULT);});
+document.getElementById('L').addEventListener('input',updateK);
+document.getElementById('customK').addEventListener('input',updateK);
+</script>
+</body>
+</html>
